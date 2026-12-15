@@ -151,7 +151,8 @@
       <div class="deco"></div>
       <div class="stats" id="winStats"></div>
       <div class="tip" id="winNote"></div>
-      <button class="btn" id="btnNext">ЕЩЁ РАЗ</button>
+      <button class="btn" id="port">К ПРИСТАНИ →</button>
+      <button class="btn ghost" id="btnNext">ЕЩЁ РАЗ</button>
       <button class="btn ghost" id="btnMenuW">В МЕНЮ</button>
     </div>
   </div>
@@ -743,6 +744,10 @@ $('btnRestartP').onclick=()=>{S.paused=false;$('pauseOv').classList.add('hidden'
 $('btnMenuP').onclick=()=>{S.paused=false;toMenu();};
 $('btnRetry').onclick=()=>startGame();
 $('btnMenuO').onclick=()=>toMenu();
+$('port').onclick=()=>{
+ if(parent===window)window.location.replace('port.html')
+ else parent.postMessage('enter-port','*')
+}
 $('btnNext').onclick=()=>startGame();
 $('btnMenuW').onclick=()=>toMenu();
 

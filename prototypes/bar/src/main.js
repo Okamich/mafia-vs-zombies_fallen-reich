@@ -86,7 +86,7 @@ function init()       {
   window.addEventListener('keydown',e=>{
     if(missions.open||e.target===picker)e.stopImmediatePropagation()
   },true)
-  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler','boss']){
+  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler','boss','port']){
     $('pick-'+id).onclick=()=>{
       if(state!=='menu')return
       missions.close()
@@ -119,14 +119,15 @@ function init()       {
         'drive-ohio':'Индианаполис — Колумбус',ohio:'Колумбус · Поезд надежды',
         'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам',
         apartments:'Питтсбург · Квартира 501',departure:'Поезд · Отправление',
-        newark:'Ньюарк · Посадка пассажиров',arrival:'Нью-Йорк · Прибытие',chrysler:'Крайслер-билдинг · Подъём',boss:'Пентхаус · Дон Солонни'
+        newark:'Ньюарк · Посадка пассажиров',arrival:'Нью-Йорк · Прибытие',chrysler:'Крайслер-билдинг · Подъём',boss:'Пентхаус · Дон Солонни',port:'Порт · Мёртвая гавань'
       }[id]
       if(alreadyLoaded)return
       if(id==='indy')road.src='indy.html'
       else if(id==='ohio')road.src='station.html'
       else if(id==='arrival')road.src='arrival.html?v=13'
       else if(id==='chrysler')road.src='chrysler.html?v=14'
-      else if(id==='boss')road.src='boss.html'
+      else if(id==='boss')road.src='boss.html?v=15'
+      else if(id==='port')road.src='port.html'
       else if(id==='newark')road.src='newark.html?v=12'
       else if(id==='departure')road.src='departure.html?v=11'
       else if(id==='apartments')road.src='apartments.html'
@@ -137,7 +138,15 @@ function init()       {
       if(e.source!==road.contentWindow)return
       const route=road.dataset.route
       const entry=campaign.current
+      if(e.data==='indy-menu'){
+        window.removeEventListener('message',receive)
+        road.remove()
+        startAttract()
+        suspendCombat(false)
+        return
+      }
       if(!entry)return
+      if(route==='port'&&entry.id==='escape'&&e.data==='escape-cleared'){campaign.complete(entry);return}
       if(route==='rescue'&&entry.id==='apartments'&&e.data==='enter-building'){
         openScene()
         return
@@ -182,6 +191,8 @@ function init()       {
       if(route==='chrysler'&&entry.id==='chrysler'&&e.data==='chrysler-cleared'){campaign.complete(entry);return}
       if(route==='chrysler'&&entry.id==='boss'&&e.data==='enter-boss'){openScene();return}
       if(route==='boss'&&entry.id==='boss'&&e.data==='boss-cleared'){campaign.complete(entry);return}
+      if(route==='boss'&&entry.id==='port'&&e.data==='enter-port'){openScene();return}
+      if(route==='port'&&entry.id==='port'&&e.data==='port-cleared'){campaign.complete(entry);return}
       if(route===entry.id){
         if((route==='drive-indy'&&e.data==='indy-finish')||
            (route==='drive-ohio'&&e.data==='ohio-finish')||
@@ -201,11 +212,6 @@ function init()       {
         openScene()
         return
       }
-      if(e.data!=='indy-menu')return
-      window.removeEventListener('message',receive)
-      road.remove()
-      startAttract()
-      suspendCombat(false)
     }
     window.addEventListener('message',receive)
     suspendCombat(true)

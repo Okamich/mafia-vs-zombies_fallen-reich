@@ -417,9 +417,9 @@ streetEls.enterBuilding.onclick()
 assert.equal(mounted.dataset.route,'apartments')
 function scene9(extra){
  const el={},events={}
- const w={...roadWindow,navigator:{},frameElement:mounted,localStorage,Image:class{},
+ const w={...roadWindow,navigator:{},matchMedia:()=>({matches:false}),CanvasRenderingContext2D:class{},frameElement:mounted,localStorage,Image:class{},
  addEventListener:(k,fn)=>events[k]=fn,
- document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={firstElementChild:{style:{}},value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
+ document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={children:Array.from({length:5},()=>({style:{},dataset:{}})),firstElementChild:{style:{}},value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
  w.window=w
  runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]+extra,w)
  return {el,events,test:w.test}
@@ -656,7 +656,49 @@ don.test.collapse()
 assert.equal(don.test.step(1150),'win')
 assert.equal(don.el.winTitle.textContent,'ДОМ ДОНА РУХНУЛ')
 assert.equal(loop.campaign.current.id,'port')
-don.el.btnMenuW.onclick()
+don.el.port.onclick()
+assert.equal(mounted.dataset.route,'port')
+const dock=scene9(`
+window.test={
+ step(n){while(n--&&state==='playing')update(1/60);render();syncHUD(false);return state},
+ voyage(n){while(n--&&state==='escape')voyage(.05);return state},
+ fail(){timeGame=179.99;playerDead=true;player.hp=0},
+ last(){timeGame=179.95;hordeFlags=[];spawnT=5},
+ fire(){firing=true;shove()},
+ protected(){return player.hp===100&&player.stamina===STAM_MAX&&player.weapons[0].mag===30}
+}`)
+dock.el.btnStart.onclick()
+dock.el.btnPause.onclick()
+assert.equal(dock.test.step(1),'paused')
+dock.el.btnResume.onclick()
+if(mode){
+ dock.test.fire()
+ assert.equal(dock.test.step(300),'playing')
+ assert.ok(dock.test.protected())
+ assert.equal(dock.test.step(10530),'playing')
+ assert.ok(dock.test.protected())
+ dock.events.keydown({code:'F8',preventDefault:stub})
+}else{
+ dock.test.fail()
+ assert.equal(dock.test.step(90),'over')
+ assert.equal(dock.el.embark.hidden,true)
+ dock.el.embark.onclick()
+ assert.equal(loop.campaign.current.id,'port')
+ dock.el.btnRestart2.onclick()
+ dock.test.last()
+ assert.equal(dock.test.step(30),'playing')
+ assert.equal(dock.test.step(300),'over')
+}
+assert.equal(dock.el.stTime.textContent,'3:00')
+assert.equal(loop.campaign.current.id,'escape')
+assert.equal(dock.el.embark.hidden,false)
+dock.el.embark.onclick()
+assert.equal(dock.test.voyage(40),'escape')
+if(mode)dock.el.finish.onclick()
+assert.equal(dock.test.voyage(350),'credits')
+assert.equal(dock.el.credits.hidden,false)
+assert.equal(loop.campaign.current,null)
+dock.el.home.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -672,7 +714,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler','boss']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler','boss','port']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -700,7 +742,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all fourteen mission picks, onward routes, return to menu')
+console.log('PASS: all fifteen mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')
