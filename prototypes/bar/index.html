@@ -793,6 +793,15 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
 #devMode[aria-checked=true]{background:#493511;color:#ffe395;border-color:#f3c859}
 #devMode[aria-checked=true]::before{background:#ffd269;box-shadow:0 0 9px #ffc55499}
 #settingsOv .panel{max-height:92vh;overflow-y:auto}
+#missions{touch-action:pan-y;margin:auto;width:min(94vw,740px);max-height:92dvh;overflow:auto;padding:clamp(14px,3vw,26px);background:#1b120e;color:#ffe9bb;border:2px solid #bc9055;box-shadow:inset 0 0 0 5px #1b120e,inset 0 0 0 6px #73502d,0 16px 70px #000;text-align:center}
+#missions::backdrop{background:#090503d9}
+#missionHeading{font-size:28px;margin:6px 0 14px}
+#missionList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#missionList button{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:4px 10px;text-align:left;background:#2c1e15;border:1px solid #694627;color:#ffedc8;padding:12px;cursor:pointer;font:16px Georgia,serif}
+#missionList button:hover,#missionList button:focus-visible{background:#593321;border-color:#ffc66a}
+#missionList span{grid-row:span 2;color:#efbc69;font:18px monospace;border-right:1px solid #825f37}
+#missionList small{color:#d2ae80;font:12px sans-serif}
+@media(max-width:650px){#missionList{grid-template-columns:1fr}#missionList button{padding:9px}}
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -894,11 +903,27 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
   <div id="menuTableCenter">
     <div class="menuButtonsColumn">
       <button class="menuPixelBtn menuBtnStart" id="startBtn">НОВАЯ ИГРА</button>
-      <button class="menuPixelBtn menuBtnLoad" id="directBar">БАР МИЛЛИ</button>
+      <button class="menuPixelBtn menuBtnLoad" id="missionsBtn">МИССИИ</button>
       <button class="menuPixelBtn menuBtnSettings" id="settingsBtn">НАСТРОЙКИ</button>
     </div>
   </div>
 </div>
+
+<dialog id="missions" aria-labelledby="missionHeading">
+  <div class="kicker">МАРШРУТ КАМПАНИИ</div>
+  <h1 class="title" id="missionHeading">МИССИИ</h1>
+  <div id="missionList">
+    <button id="pick-alley"><span>01</span><b>Переулок</b><small>Чикаго · Вступление</small></button>
+    <button id="pick-bar"><span>02</span><b>Бар Милли</b><small>Чикаго · Оборона</small></button>
+    <button id="pick-drive-indy"><span>03</span><b>Чикаго → Индианаполис</b><small>Ночной заезд</small></button>
+    <button id="pick-indy"><span>04</span><b>Автодром</b><small>Индианаполис · Мастерская</small></button>
+    <button id="pick-drive-ohio"><span>05</span><b>Индианаполис → Колумбус</b><small>Дневной заезд</small></button>
+    <button id="pick-ohio"><span>06</span><b>Поезд надежды</b><small>Колумбус · Вокзал</small></button>
+    <button id="pick-drive-pittsburgh"><span>07</span><b>Колумбус → Питтсбург</b><small>Ночной заезд</small></button>
+    <button id="pick-rescue"><span>08</span><b>К апартаментам</b><small>Питтсбург · Улицы</small></button>
+  </div>
+  <button class="btn" id="closeMissions">НАЗАД [ESC]</button>
+</dialog>
 
 <div class="overlay hidden" id="settingsOv">
   <div class="panel" style="max-width:min(94vw,560px);padding:24px 26px">
@@ -1029,6 +1054,7 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
   </div>
 </div>
 
-<script type="module" src="./src/main.js?v=08b"></script>
+<script type="importmap" id="sceneVersions">{"imports":{"./src/game/gameLoop.js":"./src/game/gameLoop.js?v=missions1","./src/game/campaign.js":"./src/game/campaign.js?v=missions1"}}</script>
+<script type="module" src="./src/main.js?v=missions1"></script>
 </body>
 </html>

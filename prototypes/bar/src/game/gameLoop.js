@@ -14,10 +14,9 @@ export function skipLevel(){
   }
 }
 export let campaign=createCampaign()
-export function beginCampaign(){
-  campaign=createCampaign()
-  campaign.complete(campaign.current)
-  startGame(0)
+export function beginCampaign(id='alley'){
+  campaign=createCampaign(id)
+  if(id==='alley'||id==='bar')startGame(id==='bar'?1:0)
 }
 export function retryScene(){
   if(state==='menu')return beginCampaign()

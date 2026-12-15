@@ -49,9 +49,10 @@ for(const path of seen) if(path.endsWith('.js')){
   imports['bar/'+path]='data:text/javascript;base64,'+Buffer.from(portable).toString('base64')
 }
 const page=read('index.html').toString()
+  .replace(/<script type="importmap" id="sceneVersions">.*?<\/script>/,'')
   .replace(/<link [^>]*https:[^>]*>/g,'')
   .replace(/\.\/src\/assets\/images\/[\w-]+\.jpg/g,key=>images[key])
-  .replace('<script type="module" src="./src/main.js?v=08b"></script>',
+  .replace('<script type="module" src="./src/main.js?v=missions1"></script>',
     '<script>globalThis.barArt='+JSON.stringify(images)+'</script>\n'+
     '<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+
     '<script type="module">import "bar/src/main.js"</script>')

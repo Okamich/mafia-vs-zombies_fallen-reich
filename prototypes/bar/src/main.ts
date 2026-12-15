@@ -79,70 +79,74 @@ function init(): void {
 
   const enter=$('enterBar')
   if(enter)enter.onclick=enterBar
-  const direct=$('directBar')
-  if(direct)direct.onclick=()=>{initAudio();startGame(1)}
+  const missions=$('missions') as HTMLDialogElement
+  const picker=$('missionsBtn')
+  picker.onclick=()=>{picker.blur();missions.showModal();missions.scrollTop=0}
+  $('closeMissions').onclick=()=>missions.close()
+  window.addEventListener('keydown',e=>{
+    if(missions.open||e.target===picker)e.stopImmediatePropagation()
+  },true)
+  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue']){
+    $('pick-'+id).onclick=()=>{
+      if(state!=='menu')return
+      missions.close()
+      picker.blur()
+      initAudio()
+      beginCampaign(id)
+      if(id!=='alley'&&id!=='bar')mountScene()
+    }
+  }
   const go=$('driveBtn')
   if(go)go.onclick=()=>{
     const entry=campaign.current
     if(state!=='victory'||entry?.id!=='bar'||!campaign.complete(entry))return
-    const driving=campaign.current
+    mountScene()
+  }
+  function mountScene(){
     const road=document.createElement('iframe')
     if(devMode)road.name='fallen-reich-dev'
-    road.title='Чикаго — Индианаполис'
+    road.dataset.loadout=JSON.stringify({
+      weapons:WEAPONS,dash:DASH_CONFIG,muted,
+      portrait:'./src/assets/images/tommy_portrait_1786275980074.jpg'
+    })
     road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
     road.onload=()=>road.focus()
-    function openDrive(){
-      road.dataset.route=campaign.current.id
-      road.src='drive.html?v=08b'
+    function openScene(alreadyLoaded=false){
+      const id=campaign.current.id
+      road.dataset.route=id
+      road.title={
+        'drive-indy':'Чикаго — Индианаполис',indy:'Индианаполис · Автодром',
+        'drive-ohio':'Индианаполис — Колумбус',ohio:'Колумбус · Поезд надежды',
+        'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам'
+      }[id]
+      if(alreadyLoaded)return
+      if(id==='indy')road.src='indy.html'
+      else if(id==='ohio')road.src='station.html'
+      else if(id==='rescue')road.src='rescue.html?v=08b'
+      else road.src='drive.html?v=08b'
     }
-    let atTrack=false
     const receive=(e:MessageEvent)=>{
       if(e.source!==road.contentWindow)return
-      if(e.data==='indy-finish'&&campaign.current===driving&&campaign.complete(driving)){
-        atTrack=true
-        road.title='Индианаполис · Автодром'
-        road.dataset.loadout=JSON.stringify({
-          weapons:WEAPONS,dash:DASH_CONFIG,muted,
-          portrait:'./src/assets/images/tommy_portrait_1786275980074.jpg'
-        })
-        road.src='indy.html'
-        return
+      const route=road.dataset.route
+      const entry=campaign.current
+      if(!entry)return
+      if(route===entry.id){
+        if((route==='drive-indy'&&e.data==='indy-finish')||
+           (route==='drive-ohio'&&e.data==='ohio-finish')||
+           (route==='drive-pittsburgh'&&['pittsburgh-finish','rescue-ready'].includes(e.data))){
+          if(campaign.complete(entry))openScene(e.data==='rescue-ready')
+          return
+        }
+        if((route==='indy'&&e.data==='indy-cleared')||
+           (route==='ohio'&&e.data==='station-cleared')||
+           (route==='rescue'&&e.data==='rescue-cleared')){
+          campaign.complete(entry)
+          return
+        }
       }
-      if(atTrack&&e.data==='indy-cleared'&&campaign.current?.id==='indy'){
-        campaign.complete(campaign.current)
-        return
-      }
-      if(atTrack&&e.data==='leave-indy'&&campaign.current?.id==='drive-ohio'){
-        atTrack=false
-        road.title='Индианаполис — Колумбус'
-        openDrive()
-        return
-      }
-      if(e.data==='ohio-finish'&&road.dataset.route==='drive-ohio'&&campaign.current?.id==='drive-ohio'){
-        campaign.complete(campaign.current)
-        road.dataset.route='ohio'
-        road.title='Колумбус · Поезд надежды'
-        road.src='station.html'
-        return
-      }
-      if(e.data==='station-cleared'&&road.dataset.route==='ohio'&&campaign.current?.id==='ohio'){
-        campaign.complete(campaign.current)
-        return
-      }
-      if(e.data==='leave-station'&&road.dataset.route==='ohio'&&campaign.current?.id==='drive-pittsburgh'){
-        road.title='Колумбус — Питтсбург'
-        openDrive()
-        return
-      }
-      if((e.data==='pittsburgh-finish'||e.data==='rescue-ready')&&road.dataset.route==='drive-pittsburgh'&&campaign.current?.id==='drive-pittsburgh'){
-        campaign.complete(campaign.current)
-        road.dataset.route='rescue'
-        road.title='Питтсбург · Путь к апартаментам'
-        if(e.data==='pittsburgh-finish')road.src='rescue.html?v=08b'
-        return
-      }
-      if(e.data==='rescue-cleared'&&road.dataset.route==='rescue'&&campaign.current?.id==='rescue'){
-        campaign.complete(campaign.current)
+      if((route==='indy'&&entry.id==='drive-ohio'&&e.data==='leave-indy')||
+         (route==='ohio'&&entry.id==='drive-pittsburgh'&&e.data==='leave-station')){
+        openScene()
         return
       }
       if(e.data!=='indy-menu')return
@@ -153,7 +157,7 @@ function init(): void {
     }
     window.addEventListener('message',receive)
     suspendCombat(true)
-    openDrive()
+    openScene()
     document.body.appendChild(road)
   }
   const loadGameBtn = $('loadGameBtn');

@@ -19,8 +19,9 @@ export const route = Object.freeze([
 ])
 
 // Each entry is a unique token. Late callbacks from a discarded scene are ignored.
-export function createCampaign() {
-  let index = 0
+export function createCampaign(startId = 'start') {
+  let index = route.indexOf(startId)
+  if(index < 0) throw new RangeError('Unknown campaign scene')
   const enter = () => Object.freeze({ id: route[index] })
   let current = enter()
   return Object.freeze({

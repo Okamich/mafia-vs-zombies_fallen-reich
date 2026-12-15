@@ -417,13 +417,48 @@ streetEls.btnMenu2.onclick()
 
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
+const dialog=elements.get('missions')
+dialog.showModal=()=>dialog.open=true
+dialog.close=()=>dialog.open=false
+function pick(id){
+ elements.get('missionsBtn').onclick()
+ assert.equal(dialog.open,true)
+ elements.get('pick-'+id).onclick()
+ assert.equal(dialog.open,false)
+ assert.equal(loop.campaign.current.id,id)
+}
+elements.get('missionsBtn').onclick()
+elements.get('closeMissions').onclick()
+assert.equal(dialog.open,false)
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue']){
+ pick(id)
+ assert.equal(mounted.dataset.route,id)
+ assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
+ assert.equal(mounted.name==='fallen-reich-dev',mode)
+ frames.shift()(performance.now())
+ assert.equal(frames.length,0)
+ if(id==='indy'||id==='ohio'){
+  const send=data=>receive({source:mounted.contentWindow,data})
+  send(id==='indy'?'indy-cleared':'station-cleared')
+  send(id==='indy'?'leave-indy':'leave-station')
+  assert.equal(mounted.dataset.route,id==='indy'?'drive-ohio':'drive-pittsburgh')
+ }
+ receive({source:mounted.contentWindow,data:'indy-menu'})
+ assert.equal(mounted,null)
+ assert.equal(frames.length,1)
+}
+pick('alley')
+assert.equal(game.mission,0)
+elements.get('escBtn').onclick()
+elements.get('menuBtn1').onclick()
 if(mode){
   assert.deepEqual([...storage.keys()],['fallen-reich.dev'])
   toggle()
   assert.equal(elements.get('devMode').textContent,'ВЫКЛ')
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
-elements.get('directBar').onclick()
+pick('bar')
+console.log('PASS: all eight mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')
