@@ -97,6 +97,7 @@ body.touch #touchUI{display:block}
   <div id="endBadge"></div>
   <div class="endstats" id="endStats"></div>
   <div id="lbEnd" style="font-size:12px"></div>
+  <button class="btn" hidden id="enterBuilding">В АПАРТАМЕНТЫ →</button>
   <button class="btn" id="btnAgain">СЫГРАТЬ ЕЩЁ [R]</button>
   <button class="btn" id="btnMenu2">В МЕНЮ</button>
  </div>
@@ -1238,6 +1239,7 @@ function togglePause(){
  else if(STATE==='pause'){STATE='play';hide($('pause'));stage.classList.add('playing');sfx('click');}
 }
 function showEnd(win){
+ $('enterBuilding').hidden=!win
  STATE='end';stage.classList.remove('playing');
  const p=player;
  let final=score,breakdown='';
@@ -1262,6 +1264,11 @@ function showEnd(win){
 $('btnStart').onclick=startGame;
 $('btnResume').onclick=togglePause;
 $('btnRestart1').onclick=startGame;
+$('enterBuilding').onclick=()=>{
+ if(STATE!=='end'||$('enterBuilding').hidden)return
+ if(parent===window)window.location.replace('apartments.html')
+ else parent.postMessage('enter-building','*')
+}
 $('btnAgain').onclick=startGame;
 $('btnQuit').onclick=$('back').onclick;
 $('btnMenu2').onclick=$('back').onclick;

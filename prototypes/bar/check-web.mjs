@@ -366,7 +366,7 @@ assert.equal(loop.campaign.current.id,'drive-pittsburgh')
 let destination
 night.location={protocol:'https:',replace:url=>destination=url}
 nodes.bIndy.click()
-assert.equal(destination,'rescue.html?v=08b')
+assert.equal(destination,'rescue.html?v=09')
 night.location={protocol:'about:'}
 nodes.bIndy.click()
 assert.equal(loop.campaign.current.id,'rescue')
@@ -413,8 +413,87 @@ for(let n=0;n<40&&street.info().state==='play';n++){
 assert.ok(street.info().x>=street.info().door-14,JSON.stringify(street.info()))
 assert.equal(street.info().state,'end')
 assert.equal(loop.campaign.current.id,'apartments')
-streetEls.btnMenu2.onclick()
-
+streetEls.enterBuilding.onclick()
+assert.equal(mounted.dataset.route,'apartments')
+function scene9(extra){
+ const el={},events={}
+ const w={...roadWindow,frameElement:mounted,localStorage,
+ addEventListener:(k,fn)=>events[k]=fn,
+ document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
+ w.window=w
+ runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]+extra,w)
+ return {el,events,test:w.test}
+}
+const building=scene9(`
+window.test={
+ run(n){for(let i=0;i<n;i++){if(state===ST.PLAY)update(1/60);else updateFxOnly(1/60)}render()},
+ hurt(){hurt(999,{x:10,y:10})},
+ walk(x){
+  for(let i=0;i<1200&&state===ST.PLAY;i++){
+   if(Math.abs(x-P.x)<6)break
+   keys.KeyD=P.x<x;keys.KeyA=P.x>x
+   if(P.hitWall&&P.grounded){P.jbuf=.12;jumpHeld=true}
+   ZOM=[];update(1/60)
+  }
+  keys.KeyD=keys.KeyA=false
+  if(Math.abs(x-P.x)>10&&state===ST.PLAY)throw Error('Blocked at '+[P.x,P.y,maxFloor,x])
+ },
+ status:()=>[state,maxFloor,P.x,P.y]
+}`)
+building.el.bstart.onclick()
+building.test.run(5)
+if(mode)building.events.keydown({code:'F8',preventDefault:stub})
+else{
+ building.test.hurt();building.test.run(90)
+ assert.equal(building.el.escort.hidden,true)
+ building.el.bagain.onclick()
+ for(const x of [2938,36,2938,36,2850])building.test.walk(x)
+}
+building.test.run(100)
+assert.equal(building.el.escort.hidden,false,JSON.stringify(building.test.status()))
+building.el.escort.onclick()
+assert.equal(mounted.dataset.route,'escort')
+const convoy=scene9(`
+window.test={
+ step(n){for(let i=0;i<n;i++){
+ if(state==='play')update(1/60)
+ else if(state==='dying')updateDying(1/60)
+ else if(state==='win'&&(winT-=1/60)<=0)showEnd(true)
+ }render();if(fatalMsg)throw Error(fatalMsg)},
+ travel(){
+  for(let i=0;i<8000&&state==='play';i++){
+   mouse.wx=player.x+300;mouse.wy=player.y
+   keys.KeyW=player.x<11690&&player.y>724;keys.KeyS=player.x>=11690&&player.y<900;keys.KeyD=!keys.KeyW&&!keys.KeyS&&i%2===0
+   zombies=[];update(1/60)
+  }
+  if(state!=='win')throw Error('Escort stalled '+[player,...allies].map(a=>[a.x,a.y]))
+ },
+ die(){damagePlayer(1000)},
+ reach(){player.x=EXIT.x+160;player.y=900},
+ join(){for(const a of allies){a.x=player.x-90;a.y=player.y}damageAlly(allies[2],1000)},
+ status:()=>state
+}`)
+convoy.el.btnStart.onclick()
+convoy.test.step(10)
+if(mode)convoy.events.keydown({code:'F8',preventDefault:stub})
+else{
+ convoy.test.die();convoy.test.step(130)
+ assert.equal(convoy.test.status(),'over')
+ convoy.el.btnRestart.onclick()
+ convoy.test.reach();convoy.test.step(5)
+ assert.equal(convoy.test.status(),'play')
+ convoy.el.btnRestartP.onclick()
+ convoy.test.travel()
+ convoy.test.step(140)
+ assert.equal(JSON.parse(mounted.dataset.survivors).length,3)
+ convoy.el.btnRestart.onclick()
+ convoy.test.reach();convoy.test.join()
+}
+convoy.test.step(140)
+assert.equal(convoy.test.status(),'over')
+assert.equal(loop.campaign.current.id,'departure')
+assert.equal(JSON.parse(mounted.dataset.survivors).length,mode?3:2)
+convoy.el.btnMenu.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -430,7 +509,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -458,7 +537,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all eight mission picks, onward routes, return to menu')
+console.log('PASS: all nine mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

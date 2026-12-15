@@ -86,7 +86,7 @@ function init(): void {
   window.addEventListener('keydown',e=>{
     if(missions.open||e.target===picker)e.stopImmediatePropagation()
   },true)
-  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue']){
+  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments']){
     $('pick-'+id).onclick=()=>{
       if(state!=='menu')return
       missions.close()
@@ -117,19 +117,36 @@ function init(): void {
       road.title={
         'drive-indy':'Чикаго — Индианаполис',indy:'Индианаполис · Автодром',
         'drive-ohio':'Индианаполис — Колумбус',ohio:'Колумбус · Поезд надежды',
-        'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам'
+        'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам',
+        apartments:'Питтсбург · Квартира 501'
       }[id]
       if(alreadyLoaded)return
       if(id==='indy')road.src='indy.html'
       else if(id==='ohio')road.src='station.html'
-      else if(id==='rescue')road.src='rescue.html?v=08b'
-      else road.src='drive.html?v=08b'
+      else if(id==='apartments')road.src='apartments.html'
+      else if(id==='rescue')road.src='rescue.html?v=09'
+      else road.src='drive.html?v=09'
     }
     const receive=(e:MessageEvent)=>{
       if(e.source!==road.contentWindow)return
       const route=road.dataset.route
       const entry=campaign.current
       if(!entry)return
+      if(route==='rescue'&&entry.id==='apartments'&&e.data==='enter-building'){
+        openScene()
+        return
+      }
+      if(route==='apartments'&&entry.id==='apartments'&&e.data==='start-escort'){
+        road.dataset.route='escort'
+        road.title='Питтсбург · Эвакуация на вокзал'
+        road.src='escort.html'
+        return
+      }
+      if(route==='escort'&&e.data?.type==='escort-cleared'){
+        road.dataset.survivors=JSON.stringify(e.data.survivors)
+        if(entry.id==='apartments')campaign.complete(entry)
+        return
+      }
       if(route===entry.id){
         if((route==='drive-indy'&&e.data==='indy-finish')||
            (route==='drive-ohio'&&e.data==='ohio-finish')||
