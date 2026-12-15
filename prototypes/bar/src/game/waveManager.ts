@@ -44,7 +44,7 @@ export function pickSpawn(forceIndex?: number): { x: number; y: number } {
 /**
  * Создает врага через кровавый портал спавна с учётом текущей волны и шанса элитности
  */
-export function spawnFromPortal(sp: { x: number; y: number }, type: string): void {
+export function spawnFromPortal(sp: { x: number; y: number }, type: string, entering = true) {
   const cfg = ETYPES[type] || ETYPES.grunt;
   const e = getEnemy();
   e.type = type;
@@ -78,6 +78,7 @@ export function spawnFromPortal(sp: { x: number; y: number }, type: string): voi
   e.wt = rnd(1, 3);
   e.dead = false;
 
+  if(!entering){ e.spawn=0; e.ang=0; return e }
   const pt = getPortal();
   pt.x = sp.x;
   pt.y = sp.y;
@@ -85,6 +86,7 @@ export function spawnFromPortal(sp: { x: number; y: number }, type: string): voi
   pt.type = type;
 
   S.growl();
+  return e;
 }
 
 /**

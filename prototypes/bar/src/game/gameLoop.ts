@@ -1,4 +1,4 @@
-import {selectMap,inAlley,canShoot,tickAlley} from './alley'
+import {selectMap,inAlley,locked,arrived,tickAlley} from './alley'
 import {prerenderMap} from '../engine/renderer'
 import {createCampaign} from './campaign'
 export let campaign=createCampaign()
@@ -188,7 +188,7 @@ export function updatePlayer(dt: number): void {
   }
 
   p.fireCd = Math.max(0, p.fireCd - dt);
-  const rawWantFire = mouse.down && canShoot();
+  const rawWantFire = mouse.down && !locked();
 
   if (rawWantFire) {
     holdFireTime += dt;
@@ -709,7 +709,7 @@ export function startGame(missionNum: number = 1): void {
   showOv('pauseOv', false);
   showOv('overOv', false);
   showOv('victoryOv', false);
-  showOv('hud', true);
+  showOv('hud', !inAlley);
 
   if(inAlley){
     setWave(1);setWaveClear(false);setToSpawn(0);setQueue([]);setClearT(0)
@@ -918,6 +918,10 @@ export function update(dt: number): void {
     if (comboT <= 0) setCombo(0);
   }
 
+  if(inAlley&&locked()){
+    tickAlley(dt)
+    return
+  }
   updatePlayer(dt);
   updateEnemies(dt);
   updateBullets(dt);
@@ -926,11 +930,7 @@ export function update(dt: number): void {
   updateAbilitiesAndEffects(dt);
 
   if(inAlley){
-    if(tickAlley(dt)&&campaign.current?.id==='alley'&&campaign.complete(campaign.current)){
-      startGame(1)
-      banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
-      return
-    }
+    tickAlley(dt)
   }else{
   // Спавн очереди текущей волны
   if (toSpawn > 0) {
@@ -1035,4 +1035,11 @@ export function frame(now: number): void {
 
   if (state === 'playing' || state === 'dying') updateHUD();
   render(false, mouse.x, mouse.y);
+}
+
+export function enterBar(){
+  const entry=campaign.current
+  if(state!=='playing'||!arrived()||entry?.id!=='alley'||!campaign.complete(entry))return
+  startGame(1)
+  banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
 }

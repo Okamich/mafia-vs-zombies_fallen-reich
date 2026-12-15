@@ -1,4 +1,4 @@
-import {inAlley,paintStreet,drawStreet} from '../game/alley.js'
+import {inAlley,drawRide,travelling,locked,paintStreet,drawStreet} from '../game/alley.js'
 import { TAU, TS, MW, MH, WORLD_W, WORLD_H, clamp, rnd, sRand } from '../utils/math.js';
 import { grid, LAMPS, solid } from '../data/enemies.js';
 import { WEAPONS } from '../data/weapons.js';
@@ -607,6 +607,7 @@ export function render(isTouch         , mouseX        , mouseY        )       {
   ensureCanvas();
   if (!ctx) return;
   ctx.setTransform(renderState.dpr, 0, 0, renderState.dpr, 0, 0);
+  if(travelling()){drawRide(ctx,renderState.W,renderState.H);return}
   ctx.fillStyle = '#050403';
   ctx.fillRect(0, 0, renderState.W, renderState.H);
   setCam(ctx, renderState.dpr);
@@ -990,7 +991,7 @@ export function render(isTouch         , mouseX        , mouseY        )       {
   ctx.fillRect(-160, -160, renderState.W + 320, renderState.H + 320);
   ctx.restore();
 
-  if (state === 'playing' && !isTouch) {
+  if (state === 'playing' && !isTouch && !locked()) {
     const mx = mouseX;
     const my = mouseY;
     ctx.strokeStyle = 'rgba(232,217,176,.9)';

@@ -28,17 +28,52 @@ loop.gameOver()
 elements.get('againBtn').onclick()
 assert.equal(game.mission,0)
 assert.equal(game.player.hp,100)
-for(let i=0;i<279;i++)loop.update(1/60)
+const alley=await import('bar/src/game/alley.js')
+const renderer=await import('bar/src/engine/renderer.js')
+const advance=n=>{for(let i=0;i<n;i++)loop.update(1/60)}
+keys.KeyD=true
+mouse.down=true
+for(let i=0;i<15;i++){
+  advance(60)
+  renderer.render(false,0,0)
+  assert.equal(game.player.x,720)
+  assert.equal(game.shotsFired,0)
+  assert.equal(enemyPool.filter(e=>e.active).length,0)
+}
+advance(63)
+assert.equal(alley.locked(),false)
+mouse.x=520;mouse.y=48;mouse.down=true
+advance(12);mouse.down=false;advance(16)
+assert.ok(game.shotsFired>0)
+assert.equal(game.kills,0)
 assert.equal(enemyPool.filter(e=>e.active).length,2)
-mouse.x=270;mouse.y=384
-for(let i=0;i<240&&game.kills<2;i++){
+for(let i=0;i<230&&game.kills===0;i++){
+  const target=enemyPool.find(e=>e.active&&!e.dead)
+  mouse.x=512+(target.x-game.player.x)*renderer.renderState.zoom
+  mouse.y=384+(target.y-game.player.y)*renderer.renderState.zoom
   mouse.down=i%18<9
   loop.update(1/60)
 }
-assert.ok(game.kills>=2,'tutorial targets: '+game.kills+' kills / '+game.shotsFired+' shots')
+assert.equal(game.kills,1)
+assert.ok(enemyPool.filter(e=>e.active&&!e.dead).length>=4)
 mouse.down=false
 keys.KeyD=true
-for(let i=0;i<180&&game.mission===0;i++)loop.update(1/60)
+for(let i=0;i<180&&!alley.travelling();i++)loop.update(1/60)
+assert.equal(alley.travelling(),true)
+advance(120)
+renderer.render(false,0,0)
+elements.get('enterBar').onclick()
+assert.equal(game.mission,0)
+assert.equal(alley.arrived(),false)
+advance(260)
+assert.ok(alley.arrived())
+renderer.render(false,0,0)
+const hp=game.player.hp
+advance(3600)
+assert.equal(game.player.hp,hp)
+assert.equal(game.mission,0)
+elements.get('enterBar').onclick()
+elements.get('enterBar').onclick()
 assert.equal(loop.campaign.current.id,'bar')
 assert.equal(game.wave,1)
 assert.equal(game.kills,0)

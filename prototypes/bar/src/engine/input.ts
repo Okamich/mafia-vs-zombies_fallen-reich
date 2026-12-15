@@ -1,3 +1,4 @@
+import {locked} from '../game/alley'
 import { initAudio } from './audio';
 
 export interface MouseState {
@@ -29,6 +30,7 @@ export function initInputListeners(callbacks: {
 }): void {
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    if(locked()&&callbacks.getState()==='playing'&&!['Escape','KeyP','KeyM'].includes(e.code))return
     keys[e.code] = true;
 
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
@@ -82,7 +84,7 @@ export function initInputListeners(callbacks: {
   });
 
   window.addEventListener('mousedown', (e: MouseEvent) => {
-    if (e.button === 0) {
+    if (e.button === 0 && !locked()) {
       initAudio();
       mouse.down = true;
     }

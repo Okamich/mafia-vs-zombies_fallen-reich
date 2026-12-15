@@ -1,6 +1,6 @@
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer.js';
 import {
-  startAttract, beginCampaign, retryScene, suspendCombat, campaign,
+  enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
   startGame,
   pauseGame,
   resumeGame,
@@ -51,6 +51,8 @@ function init()       {
     };
   }
 
+  const enter=$('enterBar')
+  if(enter)enter.onclick=enterBar
   const direct=$('directBar')
   if(direct)direct.onclick=()=>{initAudio();startGame(1)}
   const go=$('driveBtn')
