@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Fallen Reich · Бар Милли</title>
+<meta name="description" content="A noir survival game set in a 1932 speakeasy featuring art deco visuals and intense zombie combat.">
+<meta property="og:title" content="Fallen Reich · Бар Милли">
+<meta property="og:description" content="A noir survival game set in a 1932 speakeasy featuring art deco visuals and intense zombie combat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/limelight@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/special-elite@5/index.css">
+<style>
+:root{--gold:#c9a24b;--cream:#e8d9b0;--red:#a3282a;--ink:#0c0906;--panel:#171009}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ink);font-family:'Special Elite','Courier New',monospace;color:var(--cream);user-select:none;-webkit-user-select:none;touch-action:none}
+#cv{position:fixed;inset:0;display:block;cursor:none;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72)100%)}
+#dmg{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;box-shadow:inset 0 0 140px 50px rgba(163,30,26,.85)}
+#dmg.lowhp{animation:beat 1s infinite}
+@keyframes beat{0%,100%{opacity:.12}12%{opacity:.42}24%{opacity:.18}}
+.hidden{display:none !important}
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: 'Special Elite', monospace; }
+
+/* TOP LEFT: Portrait on top of Health & Stamina */
+#hudTopLeft {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 168px;
+  pointer-events: auto;
+  z-index: 20;
+}
+.portraitGroup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+  margin-bottom: -16px;
+}
+.portraitFrame {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  padding: 3px;
+  background: radial-gradient(circle, #f3d183 0%, #a2752b 65%, #3d2309 100%);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.95), inset 0 0 8px #000;
+  border: 2px solid #523712;
+}
+.portraitImg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #1a0f05;
+  filter: contrast(1.1) brightness(0.95);
+  background: #140b03;
+}
+.nameTag {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fcebc2, #cfa257);
+  border: 1.5px solid #3d2309;
+  border-radius: 3px;
+  color: #1a0d03;
+  font-family: 'Limelight', sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  padding: 1px 12px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.85);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+  white-space: nowrap;
+  z-index: 4;
+}
+
+.barsGroup {
+  width: 100%;
+  background: linear-gradient(180deg, #3d1f0c, #1a0b03);
+  border: 3.5px solid #c99a42;
+  border-radius: 12px;
+  padding: 20px 8px 8px 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.95), inset 0 0 12px rgba(0,0,0,0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.barContainer {
+  background: #120803;
+  border: 1.5px solid #4a3114;
+  border-radius: 4px;
+  padding: 2px;
+}
+.barTrack {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  align-items: center;
+}
+.seg {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  transition: all 0.12s ease;
+}
+.seg.hp-seg.active {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  box-shadow: 0 0 4px #22c55e, inset 0 1px 0 rgba(255,255,255,0.4);
+}
+.seg.hp-seg:not(.active) {
+  background: #122112;
+  opacity: 0.3;
+}
+.dashContainer {
+  background: #120803;
+  border: 1.5px solid #4a3114;
+  border-radius: 4px;
+  padding: 2px;
+}
+.dashTrack {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: #191206;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.85);
+}
+.dashFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(180deg, #ffd166, #d4972e);
+  box-shadow: 0 0 6px #eab308, inset 0 1px 0 rgba(255,255,255,0.4);
+  transition: width 0.08s ease-out;
+}
+.dashFill.low {
+  background: linear-gradient(180deg, #ea580c, #9a3412);
+  box-shadow: 0 0 6px #ea580c;
+}
+
+/* TOP RIGHT */
+#hudTopRight {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  pointer-events: auto;
+  z-index: 20;
+}
+.scoreFrame {
+  background: linear-gradient(180deg, #3d1f0c, #1a0b03);
+  border: 3px solid #c99a42;
+  border-radius: 8px 4px 4px 8px;
+  padding: 6px 14px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.9), inset 0 0 10px rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Limelight', monospace;
+  color: #edd293;
+}
+.scoreLabel {
+  font-family: 'Limelight', sans-serif;
+  font-size: 13px;
+  color: #edd293;
+  letter-spacing: 2px;
+}
+#scoreVal {
+  font-size: 20px;
+  color: #fff2a3;
+  letter-spacing: 2.5px;
+  text-shadow: 0 0 8px rgba(255,242,163,0.5);
+}
+#comboEl { color: #e0584a; font-size: 12px; letter-spacing: 1px; }
+.escWrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.escBtn {
+  pointer-events: auto;
+  cursor: pointer;
+  background: linear-gradient(180deg, #482611, #1e0d04);
+  border: 3px solid #c99a42;
+  border-radius: 4px 8px 0 0;
+  color: #edd293;
+  font-family: 'Limelight', sans-serif;
+  font-size: 13px;
+  padding: 7px 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.2);
+  transition: all 0.15s ease;
+  height: 100%;
+}
+.escBtn:hover {
+  border-color: #fcebc2;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(252,235,194,0.5);
+}
+.escBtn:active {
+  transform: scale(0.95);
+}
+.escRibbon {
+  width: 20px;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, #c99a42 0, #c99a42 3px, transparent 3px, transparent 6px);
+  margin-top: -1px;
+}
+
+/* BOTTOM LEFT */
+#hudBottomLeft {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: auto;
+  z-index: 20;
+}
+.joinedHudPanel {
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  background: linear-gradient(180deg, #3d1f0c 0%, #1a0b03 100%);
+  border: 3.5px solid #c99a42;
+  border-radius: 20px 20px 16px 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.95), inset 0 0 14px rgba(0,0,0,0.85);
+  padding: 18px 12px 10px 12px;
+  gap: 12px;
+}
+.weaponBadge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 140px;
+  cursor: pointer;
+  user-select: none;
+}
+.wepNameTag {
+  position: absolute;
+  top: -27px;
+  left: 0;
+  background: linear-gradient(180deg, #fcebc2, #cfa257);
+  border: 1.5px solid #3d2309;
+  border-radius: 12px 12px 3px 3px;
+  color: #1a0d03;
+  font-family: 'Limelight', sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  padding: 2px 12px;
+  white-space: nowrap;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.85);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+  text-transform: uppercase;
+}
+.weaponContent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 2px;
+  gap: 4px;
+}
+.wepImg {
+  width: 78px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,0.9));
+}
+.wepModsList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+}
+.modBadge {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  background: rgba(18, 8, 3, 0.95);
+  border: 1px solid #c99a42;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.8);
+  transition: transform 0.15s, border-color 0.15s;
+}
+.modBadge:hover {
+  transform: scale(1.3);
+  border-color: #fff2a3;
+  z-index: 50;
+}
+.modBadge .modTooltip {
+  display: none;
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e0d04;
+  border: 1.5px solid #c99a42;
+  color: #edd293;
+  font-family: sans-serif;
+  font-size: 10.5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.9);
+  z-index: 100;
+}
+.modBadge:hover .modTooltip {
+  display: block;
+}
+.ammoDisplay {
+  font-family: 'Limelight', monospace;
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+}
+#ammoBig {
+  font-size: 26px;
+  color: #fff2a3;
+  text-shadow: 0 2px 6px #000;
+}
+#ammoMax {
+  font-size: 18px;
+  color: #cfa257;
+}
+.ammoDivider {
+  font-size: 20px;
+  color: #8f6826;
+  margin: 0 2px;
+}
+#reloadTrack {
+  width: 100%;
+  height: 5px;
+  background: #120803;
+  border: 1px solid #5c4520;
+  margin-top: 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#reloadFill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ca8a04, #fef08a);
+}
+
+.abilitiesGroup {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-left: 10px;
+  border-left: 2px solid rgba(201,154,66,0.35);
+}
+.hudAbilitySlot {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background: radial-gradient(circle, #482611 0%, #1c0d04 100%);
+  border: 2.5px solid #c99a42;
+  border-radius: 50%;
+  padding: 3px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.9), inset 0 0 8px #000;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.hudAbilitySlot:hover {
+  border-color: #fcebc2;
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(252,235,194,0.5);
+}
+.hudAbilitySlot.locked {
+  opacity: 0.38;
+  filter: grayscale(0.9) brightness(0.65);
+  border-color: #5c4520;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.hudAbilitySlot.locked:hover {
+  transform: none;
+  border-color: #5c4520;
+  box-shadow: none;
+}
+.hudAbilitySlot.locked::after {
+  content: '🔒';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  text-shadow: 0 2px 4px #000;
+  pointer-events: none;
+  z-index: 10;
+}
+.slotIconWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140b03;
+}
+.slotIcon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.slotCd {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  height: 0%;
+  pointer-events: none;
+  transition: height 0.1s linear;
+}
+.slotKeyBadge {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fcebc2, #cfa257);
+  border: 1px solid #3d2309;
+  border-radius: 3px;
+  color: #1a0d03;
+  font-family: 'Limelight', sans-serif;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 0 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.85);
+  z-index: 12;
+}
+.slotCountBadge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #9e2a2b 0%, #4a0f0f 100%);
+  border: 1.5px solid #fcebc2;
+  border-radius: 10px;
+  color: #fff2a3;
+  font-family: 'Limelight', monospace, sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 1px 7px;
+  line-height: 1.1;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.9), 0 0 8px rgba(224, 88, 74, 0.5);
+  z-index: 15;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.slotCountBadge.empty {
+  background: linear-gradient(180deg, #2b231d, #140e0b);
+  border-color: #5c4520;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+.slotCountBadge.empty #slotQCountNum {
+  color: #8f7d6a;
+}
+.slotCountBadge.empty #slotQCountMax {
+  color: #5c4f42;
+}
+.slotCountBadge.full {
+  border-color: #ffd166;
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
+}
+#slotQCountNum {
+  font-size: 12px;
+  color: #fff2a3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+#slotQCountMax {
+  font-size: 9px;
+  color: #cfa257;
+  opacity: 0.85;
+}
+
+/* ---------- ПОЯС СНАРЯЖЕНИЯ (СЛОТЫ 1–6) ---------- */
+.beltWrapper {
+  background: linear-gradient(180deg, rgba(38, 22, 11, 0.96) 0%, rgba(18, 9, 4, 0.98) 100%);
+  border: 1.5px solid #c99a42;
+  border-radius: 6px;
+  padding: 5px 8px 6px 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 235, 180, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.beltHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Limelight', sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--gold);
+  text-shadow: 0 1px 2px #000;
+  border-bottom: 1px dashed rgba(201, 154, 66, 0.35);
+  padding-bottom: 2px;
+}
+.beltIcon {
+  font-size: 11px;
+  margin-right: 4px;
+}
+.beltTitle {
+  flex: 1;
+}
+.beltCounter {
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid #755523;
+  color: #fffae0;
+  font-family: monospace;
+  font-size: 9px;
+  font-weight: bold;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.beltSlotsRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.equipSlot {
+  position: relative;
+  width: 33px;
+  height: 33px;
+  background: radial-gradient(circle, #251408 0%, #0d0602 100%);
+  border: 1.5px dashed #5e461f;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-family: 'Press Start 2P', monospace;
+  color: #6c5a32;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.8);
+}
+.equipSlot.empty:hover {
+  border-color: #8c6a2f;
+  color: #cbbb92;
+}
+.equipSlot.occupied {
+  border-style: solid;
+  border-width: 1.8px;
+  background: #140b04;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.9);
+}
+.equipSlot.occupied:hover {
+  transform: translateY(-3px) scale(1.18);
+  z-index: 50;
+  box-shadow: 0 0 12px currentColor;
+}
+.equipSlot .equipIcon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.equipSlot .equipTooltip {
+  display: none;
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 10, 4, 0.97);
+  border: 1.5px solid #c99a42;
+  color: #edd293;
+  font-family: sans-serif;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+  text-align: left;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.95);
+  z-index: 100;
+}
+.equipSlot:hover .equipTooltip {
+  display: block;
+}
+
+/* ---------- СКИЛЛЫ И ПЕРКИ ---------- */
+#skillsBar{display:flex;gap:6px;pointer-events:auto;align-items:center}
+.skillSlot{background:rgba(12,8,4,.85);border:1.5px solid #5c4520;color:var(--cream);font-family:'Special Elite',monospace;font-size:11px;letter-spacing:1px;padding:5px 8px;display:flex;align-items:center;gap:5px;position:relative;overflow:hidden;user-select:none;min-width:90px}
+.skillSlot .slotKey{background:var(--gold);color:#140d04;font-weight:bold;font-size:11px;padding:1px 5px;border-radius:2px}
+.skillSlot .slotName{color:#b6a374;white-space:nowrap;font-size:10px}
+.skillSlot .slotCd{position:absolute;inset:0;background:rgba(180,40,30,.45);width:0%;pointer-events:none;transition:width .1s linear}
+
+.abilityCard{flex:1 1 180px;max-width:230px;background:rgba(14,9,5,.94);border:2px solid var(--gold);padding:16px 12px;text-align:center;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.abilityCard:hover{transform:translateY(-5px);border-color:#fff;box-shadow:0 0 24px rgba(201,162,75,.45)}
+.abilityCard.rarity-common{border-color:#7f8c8d}
+.abilityCard.rarity-common:hover{border-color:#ecf0f1;box-shadow:0 0 18px rgba(255,255,255,0.3)}
+.abilityCard.rarity-rare{border-color:#3a86ff;box-shadow:0 0 14px rgba(58,134,255,0.35)}
+.abilityCard.rarity-rare:hover{border-color:#00b4d8;box-shadow:0 0 26px rgba(58,134,255,0.6)}
+.abilityCard.rarity-epic{border-color:#9d4edd;box-shadow:0 0 20px rgba(157,78,221,0.5)}
+.abilityCard.rarity-epic:hover{border-color:#ffb703;box-shadow:0 0 32px rgba(255,183,3,0.7)}
+.abHeader{display:flex;justify-content:space-between;width:100%;align-items:center;margin-bottom:6px}
+.abBadge{font-size:9px;letter-spacing:1.5px;background:var(--gold);color:#140d04;padding:2px 5px;font-weight:bold;border-radius:2px}
+.abRarity{font-size:10px;color:#8f7c4e;letter-spacing:1px;font-weight:bold}
+.abIcon{font-size:32px;margin:8px 0;line-height:1}
+.abName{font-family:'Limelight',sans-serif;font-size:15px;color:var(--gold);margin-bottom:6px;letter-spacing:1px}
+.abDesc{font-size:11.5px;color:#cbbb92;line-height:1.45;margin-bottom:10px}
+
+#waveTag{font-family:'Limelight';font-size:20px;color:var(--gold);letter-spacing:3px;text-shadow:0 2px 0 #000;white-space:nowrap}
+#banner{position:fixed;left:0;right:0;top:26%;text-align:center;font-family:'Limelight';font-size:clamp(26px,6vw,54px);color:var(--gold);letter-spacing:6px;text-shadow:0 0 30px rgba(201,162,75,.5),0 4px 0 #000;opacity:0;pointer-events:none;z-index:11}
+#banner.show{animation:ban 2.3s ease forwards}
+@keyframes ban{0%{opacity:0;transform:scale(1.7)}14%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+#hint{position:fixed;bottom:21%;left:0;right:0;text-align:center;font-size:13px;letter-spacing:2px;color:#b6a374;text-shadow:0 2px 2px #000;opacity:0;transition:opacity .8s;pointer-events:none;z-index:11}
+
+/* ---------- стики и сенсорные кнопки ---------- */
+.stick{position:fixed;width:124px;height:124px;border:2px solid rgba(201,162,75,.4);border-radius:50%;pointer-events:none;display:none;z-index:9;transform:translate(-50%,-50%);background:rgba(20,13,6,.25)}
+.stick .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(201,162,75,.28);border:2px solid rgba(201,162,75,.55)}
+#touchActionBtns{position:fixed;right:16px;bottom:100px;display:none;flex-direction:column;gap:12px;z-index:12}
+body.touch #touchActionBtns{display:flex}
+.touchCircleBtn{width:74px;height:74px;border-radius:50%;border:2px solid var(--gold);background:rgba(20,13,6,.65);color:var(--gold);font-family:'Special Elite';font-size:11px;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;user-select:none;touch-action:manipulation;box-shadow:0 4px 12px rgba(0,0,0,.7)}
+.touchCircleBtn:active{transform:scale(.92);background:rgba(201,162,75,.3)}
+.touchCircleBtn.cd{opacity:.35}
+
+/* ---------- ГЛАВНОЕ МЕНЮ С ФОНОМ ИЗ СКРИНШОТА ---------- */
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background-color: #0d0706;
+  background-image: radial-gradient(circle at center 35%, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.55) 100%),
+                    url('./src/assets/images/menu_bg_bar_1786816072253.jpg');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 16px min(7vh, 50px) 16px;
+  overflow: hidden;
+  box-shadow: inset 0 0 120px rgba(0,0,0,0.85);
+}
+
+#menuTableCenter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 36px);
+  width: 100%;
+  max-width: 960px;
+}
+
+.menuButtonsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(290px, 80vw);
+  z-index: 2;
+}
+
+.menuPixelBtn {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.25;
+  padding: 15px 12px;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 2px;
+  text-transform: uppercase;
+  user-select: none;
+  transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  letter-spacing: 0.5px;
+}
+
+.menuPixelBtn:hover {
+  transform: translateY(-3px) scale(1.02);
+  filter: brightness(1.15);
+}
+
+.menuPixelBtn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* 1. START GAME: Dark background with luminous yellow border */
+.menuBtnStart {
+  background: #231618;
+  border: 3.5px solid #f6ea9a;
+  color: #fffae0;
+  text-shadow: 0 0 8px rgba(246, 234, 154, 0.75), 0 2px 2px #000;
+  box-shadow: 0 0 18px rgba(246, 234, 154, 0.35), 0 8px 18px rgba(0,0,0,0.9);
+}
+.menuBtnStart:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.65), 0 10px 22px rgba(0,0,0,0.95);
+  background: #2d1b1e;
+}
+
+/* 2. LOAD GAME: Mahogany wood brick background */
+.menuBtnLoad {
+  background: #804a39;
+  border: 3.5px solid #2d1712;
+  color: #fcf4eb;
+  text-shadow: 0 2px 2px #1c0e0b;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.85);
+}
+.menuBtnLoad:hover {
+  background: #995743;
+  border-color: #3f1e17;
+  color: #ffffff;
+}
+
+/* 3. SETTINGS: Mahogany wood brick background */
+.menuBtnSettings {
+  background: #804a39;
+  border: 3.5px solid #2d1712;
+  color: #fcf4eb;
+  text-shadow: 0 2px 2px #1c0e0b;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.85);
+}
+.menuBtnSettings:hover {
+  background: #995743;
+  border-color: #3f1e17;
+  color: #ffffff;
+}
+
+/* ---------- оверлеи ---------- */
+.overlay{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(7,4,2,.85);transition:opacity .2s;overflow:auto;padding:16px}
+.overlay.hidden{opacity:0;pointer-events:none;visibility:hidden;display:none}
+.panel{border:3px double var(--gold);background:linear-gradient(180deg,#191007,#0e0904);padding:26px 30px;max-width:min(94vw,600px);width:100%;text-align:center;box-shadow:0 0 70px rgba(0,0,0,.9),inset 0 0 50px rgba(201,162,75,.05)}
+.kicker{font-size:11px;letter-spacing:5px;color:#8f7c4e}
+h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--gold);letter-spacing:4px;margin:8px 0 2px;text-shadow:0 0 26px rgba(201,162,75,.4),0 4px 0 #000;animation:flick 5s infinite}
+@keyframes flick{0%,100%{opacity:1}88%{opacity:1}89%{opacity:.6}90%{opacity:1}93%{opacity:.75}94%{opacity:1}}
+.subtitle{font-size:13px;color:#9b8a63;letter-spacing:2px}
+.divider{color:var(--gold);margin:13px 0;letter-spacing:8px;font-size:12px}
+.flavor{font-size:13.5px;line-height:1.75;color:#cbbb92}
+.ctrls{display:flex;gap:16px;margin:14px 0;flex-wrap:wrap;justify-content:center}
+.ctrlCard{flex:1 1 200px;border:1px solid #4d3b1c;padding:10px 12px;font-size:12px;color:#b6a374;line-height:1.9;text-align:left;background:rgba(0,0,0,.25)}
+.ctrlCard b{color:var(--gold);letter-spacing:2px;display:block;margin-bottom:2px}
+.btn{font-family:'Special Elite';background:transparent;border:2px solid var(--gold);color:var(--gold);padding:11px 26px;font-size:16px;letter-spacing:3px;cursor:pointer;transition:background .15s,color .15s,transform .08s;text-transform:uppercase;margin:4px}
+.btn:hover{background:var(--gold);color:#140d04;box-shadow:0 0 22px rgba(201,162,75,.5)}
+.btn:active{transform:scale(.95)}
+.btn.red{border-color:#b0453c;color:#e0584a}
+.btn.red:hover{background:#b0453c;color:#140d04;box-shadow:0 0 22px rgba(176,69,60,.5)}
+.big{font-family:'Limelight';font-size:clamp(26px,5vw,40px);color:#e0584a;letter-spacing:4px;text-shadow:0 0 24px rgba(160,40,35,.55),0 3px 0 #000;margin-bottom:8px}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.stat{border:1px solid #4d3b1c;padding:8px 14px;min-width:96px;background:rgba(0,0,0,.25)}
+.stat b{display:block;font-family:'Limelight';font-size:22px;color:var(--cream)}
+.stat span{font-size:10px;letter-spacing:2px;color:#8f7c4e}
+.lb{margin:10px auto;max-width:400px;text-align:left;font-size:13px}
+.lbTitle{text-align:center;letter-spacing:4px;color:var(--gold);font-size:12px;margin-bottom:6px}
+.lbRow{display:flex;justify-content:space-between;padding:3px 10px;border-bottom:1px dashed #3a2c14;color:#cbbb92}
+.lbRow.new{background:rgba(201,162,75,.15);color:var(--gold);border:1px solid var(--gold)}
+.lbRow i{font-style:normal;color:#8f7c4e;font-size:11px}
+#nameRow{margin:10px 0;display:none}
+#nameInput{font-family:'Special Elite';background:#0d0805;border:2px solid var(--gold);color:var(--cream);padding:8px 12px;font-size:15px;letter-spacing:2px;width:220px;text-align:center;outline:none}
+.small{font-size:11px;color:#8f7c4e;letter-spacing:1px;margin-top:8px}
+</style>
+</head>
+<body oncontextmenu="return false">
+<canvas id="cv"></canvas>
+<div id="vignette"></div><div id="dmg"></div>
+
+<div id="hud" class="hidden">
+  <!-- TOP LEFT: Portrait on top of Health & Stamina -->
+  <div id="hudTopLeft">
+    <div class="portraitGroup">
+      <div class="portraitFrame">
+        <img src="./src/assets/images/tommy_portrait_1786275980074.jpg" alt="Томми" class="portraitImg" referrerPolicy="no-referrer">
+      </div>
+      <div class="nameTag">ТОММИ</div>
+    </div>
+    <div class="barsGroup">
+      <div class="barContainer hpContainer" id="hpWrap" title="Здоровье">
+        <div class="barTrack" id="hpTrack"></div>
+      </div>
+      <div class="barContainer dashContainer" id="dashWrap" title="Шкала энергии рывка (Dash)">
+        <div class="dashTrack" id="dashTrack">
+          <div class="dashFill" id="dashFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP RIGHT: Score counter & ESC Pause button -->
+  <div id="hudTopRight">
+    <div class="scoreFrame" id="scoreBox">
+      <span class="scoreLabel">SCORE:</span>
+      <span id="scoreVal">0000000</span>
+      <div id="comboEl"></div>
+    </div>
+    <div class="escWrapper">
+      <button class="escBtn" id="escBtn" title="Меню / Пауза">ESC</button>
+      <div class="escRibbon"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM LEFT: Joined Wood/Brass Panel with Weapon & Q/E Abilities -->
+  <div id="hudBottomLeft">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="joinedHudPanel">
+        <div class="weaponBadge" id="ammoBox" title="Текущее оружие [1, 2, 3]">
+          <div class="wepNameTag" id="wepNameLabel">КОЛЬТ .45</div>
+          <div class="weaponContent">
+            <img id="hudWepImg" src="./src/assets/images/weapon_pistol_1786276011765.jpg" alt="Оружие" class="wepImg" referrerPolicy="no-referrer">
+          </div>
+          <div class="ammoDisplay">
+            <span id="ammoBig">8</span><span class="ammoDivider">/</span><span id="ammoMax">48</span>
+          </div>
+          <div id="reloadTrack"><div id="reloadFill"></div></div>
+        </div>
+
+        <div class="abilitiesGroup" id="skillsBar">
+          <div class="hudAbilitySlot locked" id="slotQBox" title="[Q] Осколочная граната (разблокируется на 3 волне)">
+            <div class="slotCountBadge" id="slotQCount" style="display:none" title="Запас гранат (максимум 5 шт.)">
+              <span id="slotQCountNum">0</span><span id="slotQCountMax">/5</span>
+            </div>
+            <div class="slotIconWrap">
+              <img id="hudSlotQIcon" src="./src/assets/images/icon_grenade_1786276041556.jpg" alt="Q" class="slotIcon" referrerPolicy="no-referrer">
+              <div class="slotCd" id="slotQCd"></div>
+            </div>
+            <div class="slotKeyBadge" id="slotQKey">Q</div>
+          </div>
+          <div class="hudAbilitySlot locked" id="slotEBox" title="[E] Замедление времени (разблокируется на 2 волне)">
+            <div class="slotIconWrap">
+              <img id="hudSlotEIcon" src="./src/assets/images/icon_watch_1786276027902.jpg" alt="E" class="slotIcon" referrerPolicy="no-referrer">
+              <div class="slotCd" id="slotECd"></div>
+            </div>
+            <div class="slotKeyBadge" id="slotEKey">E</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weapon buttons -->
+  <div id="wepBar" style="display:none">
+    <button class="wepBtn active" id="wepBtn1"><span class="num">1</span> <span class="lbl">КОЛЬТ</span></button>
+    <button class="wepBtn" id="wepBtn2"><span class="num">2</span> <span class="lbl">ТОММИ-ГАН</span></button>
+    <button class="wepBtn" id="wepBtn3"><span class="num">3</span> <span class="lbl">ВИНЧЕСТЕР 12</span></button>
+  </div>
+  <button id="pauseBtn" style="display:none"></button>
+  <button id="muteBtn" style="display:none"></button>
+</div>
+<div id="banner"></div><div id="hint"></div>
+
+<div class="overlay" id="menu">
+  <div id="menuTableCenter">
+    <div class="menuButtonsColumn">
+      <button class="menuPixelBtn menuBtnStart" id="startBtn">START GAME</button>
+      <button class="menuPixelBtn menuBtnLoad" id="loadGameBtn">LOAD GAME</button>
+      <button class="menuPixelBtn menuBtnSettings" id="settingsBtn">SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="settingsOv">
+  <div class="panel" style="max-width:min(94vw,560px);padding:24px 26px">
+    <div class="kicker">НАСТРОЙКИ СИСТЕМЫ · 1932</div>
+    <h1 class="title" style="font-size:30px;margin:4px 0">НАСТРОЙКИ</h1>
+    <div class="divider">❖ ❖ ❖</div>
+    
+    <div style="display:flex;flex-direction:column;gap:12px;margin:16px 0;text-align:left">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px">
+        <div>
+          <b style="color:var(--gold);font-size:13px;display:block">ЗВУК И ЭФФЕКТЫ</b>
+          <span style="font-size:11px;color:#8f7c4e">Включить/отключить звуковые эффекты</span>
+        </div>
+        <button class="btn" id="settMuteBtn" style="padding:7px 14px;font-size:12px;margin:0">🔊 ЗВУК: ВКЛ</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px">
+        <div>
+          <b style="color:var(--gold);font-size:13px;display:block">ТРЯСКА ЭКРАНА</b>
+          <span style="font-size:11px;color:#8f7c4e">Динамическая отдача от взрывов и выстрелов</span>
+        </div>
+        <button class="btn" id="settShakeBtn" style="padding:7px 14px;font-size:12px;margin:0">ТРЯСКА: ВКЛ</button>
+      </div>
+
+      <div style="padding:12px 14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px">
+        <b style="color:var(--gold);font-size:12px;margin-bottom:6px;display:block">УПРАВЛЕНИЕ В БАРЕ:</b>
+        <div style="font-size:11.5px;color:#cbbb92;line-height:1.75">
+          <b>WASD / Стрелки</b> — движение · <b>ЛКМ</b> — огонь · <b>R</b> — перезарядка<br>
+          <b>1, 2, 3</b> — выбор оружия · <b>Q, E</b> — активные способности<br>
+          <b>ПРОБЕЛ / SHIFT</b> — рывок (Dash) · <b>ESC / P</b> — меню паузы
+        </div>
+      </div>
+
+
+      <div class="lb" style="margin:4px 0"><div class="lbTitle">— РЕКОРДЫ СПИКИЗИ —</div><div id="lbMenu"></div></div>
+    </div>
+
+    <button class="btn" id="closeSettingsBtn" style="width:100%;margin-top:6px">ЗАКРЫТЬ [ESC]</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="loadGameOv">
+  <div class="panel" style="max-width:min(94vw,520px);padding:24px 26px">
+    <div class="kicker">АРХИВ ДЕЛ МАФИИ</div>
+    <h1 class="title" style="font-size:30px;margin:4px 0">СОХРАНЕНИЕ</h1>
+    <div class="divider">❖ ❖ ❖</div>
+    
+    <div id="loadGameInfo" style="margin:16px 0;padding:14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px;text-align:left;font-size:13px;line-height:1.6;color:#cbbb92">
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="confirmLoadBtn">ПРОДОЛЖИТЬ В БАРЕ</button>
+      <button class="btn red" id="closeLoadBtn">НАЗАД</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseOv">
+  <div class="panel">
+    <h1 class="title" style="font-size:34px">ПЕРЕКУР</h1>
+    <div class="flavor">Мертвецы ждут у двери. Невежливо заставлять их ждать долго.</div>
+    <div class="divider">❖</div>
+    <button class="btn" id="resumeBtn">Продолжить [P]</button><br>
+    <button class="btn red" id="restartBtn1">Заново</button>
+    <button class="btn" id="menuBtn1">В меню</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overOv">
+  <div class="panel">
+    <div class="big">ВЫ ПОГИБЛИ</div>
+    <div class="subtitle" id="deathLine">Граммофон доиграл без вас…</div>
+    <div class="stats">
+      <div class="stat"><b id="stScore">0</b><span>СЧЁТ</span></div>
+      <div class="stat"><b id="stWave">1</b><span>ВОЛНА</span></div>
+      <div class="stat"><b id="stKills">0</b><span>УБИТО</span></div>
+      <div class="stat"><b id="stAcc">0%</b><span>ТОЧНОСТЬ</span></div>
+    </div>
+    <div id="nameRow">
+      <div class="flavor" style="margin-bottom:6px">Ваш результат входит в ДОСКУ ПОЧЁТА — впишите имя:</div>
+      <input id="nameInput" maxlength="14" value="СТРЕЛОК"><br><br>
+      <button class="btn" id="saveNameBtn">Записать</button>
+    </div>
+    <div class="lb"><div class="lbTitle">— ДОСКА ПОЧЁТА —</div><div id="lbOver"></div></div>
+    <button class="btn red" id="againBtn">Ещё раз [R]</button>
+    <button class="btn" id="menuBtn2">В меню</button>
+    <div class="small">Рекорд: <span id="bestScore2">0</span></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="victoryOv">
+  <div class="panel" style="max-width:min(94vw,620px);padding:26px 28px;border:2px solid var(--gold);box-shadow:0 0 45px rgba(201,162,75,0.45)">
+    <div class="kicker" style="color:var(--gold);letter-spacing:4px">ЧИКАГО · ОКТЯБРЬ 1932 ГОДА</div>
+    <h1 class="title" style="font-size:36px;margin:6px 0;color:#fffae0;text-shadow:0 0 20px rgba(201,162,75,0.6)">ПОБЕДА В СПИКИЗИ!</h1>
+    <div class="subtitle" style="color:#d4af37;font-style:italic;margin-bottom:14px">Все 5 волн заражённой орды успешно отбиты. Спикизи очищен!</div>
+    <div class="divider">❖ ❖ ❖</div>
+
+    <div class="stats" style="margin:16px 0">
+      <div class="stat"><b id="vicScore">0</b><span>ОЧКИ</span></div>
+      <div class="stat"><b id="vicWave">5/5</b><span>МИССИЯ I</span></div>
+      <div class="stat"><b id="vicKills">0</b><span>УБИТО</span></div>
+      <div class="stat"><b id="vicAcc">0%</b><span>ТОЧНОСТЬ</span></div>
+    </div>
+
+    <div style="background:rgba(20,12,6,0.85);border:1.5px solid #c9a24b;border-radius:4px;padding:14px;margin-bottom:16px;text-align:left">Ключи дона у Томми. Дальше — ночная дорога в Индианаполис. На этом демо бара заканчивается.</div>
+
+    <div id="vicNameRow" style="display:none;margin-bottom:14px">
+      <div class="flavor" style="margin-bottom:6px">Ваш подвиг войдёт в летопись мафии — впишите позывной:</div>
+      <input id="vicNameInput" maxlength="14" value="ГАНГСТЕР" style="background:#140b04;border:1.5px solid #c9a24b;color:#fffae0;padding:6px 12px;font-family:'Special Elite',monospace;font-size:14px;text-align:center"><br><br>
+      <button class="btn" id="vicSaveNameBtn">Записать в архив</button>
+    </div>
+
+    <div class="lb" style="margin-bottom:16px"><div class="lbTitle">— ЗАЛ СЛАВЫ ВЕТЕРАНОВ —</div><div id="vicLbOver"></div></div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="replayMissionBtn">ПЕРЕИГРАТЬ МИССИЮ I</button>
+      <button class="btn red" id="victoryMenuBtn">В ГЛАВНОЕ МЕНЮ</button>
+    </div>
+    <div class="small" style="margin-top:10px">Рекорд: <span id="vicBestScore">0</span></div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
