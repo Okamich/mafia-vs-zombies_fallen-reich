@@ -289,9 +289,57 @@ if(!mode){
 }else nodes.testFinish.click()
 advanceRoad()
 assert.equal(nodes.overTitle.textContent,'КОЛУМБУС')
-assert.equal(nodes.bIndy.hidden,true)
+assert.equal(nodes.bIndy.hidden,false)
+assert.equal(loop.campaign.current.id,'drive-ohio')
+nodes.bIndy.click()
 assert.equal(loop.campaign.current.id,'ohio')
-nodes.bMenu2.click()
+assert.equal(mounted.dataset.route,'ohio')
+const stationNodes={},stationEvents={}
+const stationWindow={...roadWindow,frameElement:mounted,matchMedia:()=>({matches:false}),
+ addEventListener:(k,f)=>stationEvents[k]=f,
+ document:{...roadWindow.document,getElementById:id=>stationNodes[id]??={classList:stub,style:{},value:'Tommy',getContext:()=>stub,addEventListener:stub}}}
+stationWindow.window=stationWindow
+const stationCode=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
+runInNewContext(stationCode+`
+window.station={
+ step(n){for(let i=0;i<n&&state==='play';i++){zR=[];update(.033)}render()},
+ info:()=>({state,trainX,missionDone,workCount,returned,LOCO,CARS,STACK,DOORS}),
+ lose(){engs.forEach(e=>e.hp=0)},
+ walk(x,y){
+   for(let i=0;i<500;i++){
+    if(Math.hypot(player.x-x,player.y-y)<8)return true
+    keys.KeyA=player.x>x+4;keys.KeyD=player.x<x-4
+    keys.KeyW=player.y>y+4;keys.KeyS=player.y<y-4
+    zR=[];update(.033)
+    keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false
+   }
+   throw Error('Blocked at '+player.x+','+player.y)
+ },
+ escort(){this.walk(Math.max(2060,engs[0].x),engs[0].y+60)}
+}`,stationWindow)
+const station=stationWindow.station
+stationNodes.btnStart.onclick()
+const {CARS,LOCO,STACK,DOORS}=station.info()
+assert.equal(CARS.at(-1).t,'loco')
+assert.ok(STACK>LOCO.x&&STACK<CARS.at(-1).x+CARS.at(-1).w)
+assert.ok(DOORS.every(d=>CARS.some(c=>c.t==='box'&&d.x>c.x&&d.x<c.x+c.w)))
+if(mode)stationEvents.keydown({code:'F8',preventDefault:stub})
+else{
+ station.lose();station.step(1)
+ assert.equal(station.info().state,'over')
+ stationNodes.btnRestartO.onclick()
+ station.walk(1760,430);station.walk(1760,232);station.walk(2070,232)
+ for(let i=0;i<150&&!station.info().missionDone;i++){station.escort();station.step(30)}
+ assert.equal(station.info().workCount,6)
+ station.walk(3300,232);station.walk(1650,232)
+ station.walk(1650,274);station.walk(LOCO.x,LOCO.y)
+}
+station.step(30)
+assert.ok(station.info().trainX>0)
+station.step(500)
+assert.equal(station.info().state,'win')
+assert.equal(loop.campaign.current.id,'drive-pittsburgh')
+stationNodes.btnMenuW.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 if(mode){

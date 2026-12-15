@@ -120,6 +120,13 @@ function init(): void {
       }
       if(e.data==='ohio-finish'&&road.dataset.route==='drive-ohio'&&campaign.current?.id==='drive-ohio'){
         campaign.complete(campaign.current)
+        road.dataset.route='ohio'
+        road.title='Колумбус · Поезд надежды'
+        road.src='station.html'
+        return
+      }
+      if(e.data==='station-cleared'&&road.dataset.route==='ohio'&&campaign.current?.id==='ohio'){
+        campaign.complete(campaign.current)
         return
       }
       if(e.data!=='indy-menu')return

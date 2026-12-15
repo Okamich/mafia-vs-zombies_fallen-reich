@@ -712,7 +712,7 @@ function renderBoards(){
 }
 function showEnd(win){
  if(devMode)$('testFinish').hidden=true
- $('bIndy').hidden=ohio||!win||parent===window;
+ $('bIndy').hidden=!win||parent===window;
  state='over';if(!win)sfx.over();
  const sc=Math.floor(score);
  const nb=sc>best&&sc>0;
@@ -721,8 +721,8 @@ function showEnd(win){
  if(win){
   ui.overTitle.textContent=ohio?'КОЛУМБУС':'ИНДИАНАПОЛИС';
   if(ohio){
-   ui.overCause.textContent='У вокзала слышен гудок поезда. Продолжение следует.';
-   if(parent!==window)parent.postMessage('ohio-finish','*')
+   ui.overCause.textContent='У вокзала слышен гудок поезда. Поезд ещё на платформе.';
+   $('bIndy').textContent='НА СТАНЦИЮ →'
   }else
   ui.overCause.textContent='Мотор глохнет. На автодроме ещё горит свет.';
  }else{
@@ -1099,7 +1099,7 @@ ui.bPause.addEventListener('click',e=>{e.stopPropagation();
  if(document.activeElement)document.activeElement.blur();});
 ui.bStart.addEventListener('click',start);
 $('bIndy').addEventListener('click',()=>{
- if(state==='over'&&!$('bIndy').hidden)parent.postMessage('indy-finish','*')
+ if(state==='over'&&!$('bIndy').hidden)parent.postMessage(ohio?'ohio-finish':'indy-finish','*')
 })
 ui.bAgain.addEventListener('click',start);
 ui.bRestart.addEventListener('click',start);
