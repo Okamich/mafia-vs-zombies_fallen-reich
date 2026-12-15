@@ -1,3 +1,4 @@
+import { devMode } from './dev';
 import {
   player,
   dispScore,
@@ -161,7 +162,7 @@ export function updateHUD(): void {
     hudReserve = curReserve;
     hudWep = player.wepIdx;
     if (ammoBigEl) ammoBigEl.textContent = curAmmo.toString();
-    if (ammoMaxEl) ammoMaxEl.textContent = curReserve.toString();
+    if (ammoMaxEl) ammoMaxEl.textContent = devMode ? '∞' : curReserve.toString();
     updateWeaponButtonsUI();
   }
 

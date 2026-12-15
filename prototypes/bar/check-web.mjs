@@ -110,6 +110,41 @@ assert.equal(game.kills,0)
 assert.ok(!keys.KeyD)
 if(mode){
   assert.equal(game.state,'playing')
+  const p=game.player
+  const {WEAPONS}=await import('bar/src/data/weapons.js')
+  const {updateHUD}=await import('bar/src/game/ui.js')
+  const unlocked=p.unlocked.slice()
+  for(const [i,weapon] of WEAPONS.entries()){
+    p.unlocked[i]=true
+    combat.switchWeapon(i)
+    p.mags[i]=weapon.magSize
+    p.fireCd=0
+    const reserve=p.reserves[i]
+    const before=game.shotsFired
+    mouse.down=true
+    for(let n=0;n<600;n++)loop.updatePlayer(1/60)
+    assert.ok(game.shotsFired-before>weapon.magSize,weapon.id)
+    assert.equal(p.mags[i],weapon.magSize)
+    assert.equal(p.reserves[i],reserve)
+    combat.startReload()
+    assert.equal(p.reloadT,0)
+    updateHUD()
+    assert.equal(elements.get('ammoMax').textContent,'∞')
+    mouse.down=false
+    const stopped=game.shotsFired
+    for(let n=0;n<90;n++)loop.updatePlayer(1/60)
+    assert.equal(game.shotsFired,stopped)
+  }
+  p.unlocked=unlocked
+  combat.switchWeapon(0)
+  for(let i=0;i<8;i++){
+    combat.doDodge()
+    assert.ok(p.dashT>0)
+    assert.equal(p.dashEnergy,p.maxDashEnergy)
+    for(let n=0;n<60;n++)loop.updatePlayer(1/60)
+  }
+  combat.hurtPlayer(9999)
+  assert.equal(p.hp,p.maxHp)
   const {getEnemy,getGrenade}=await import('bar/src/game/pools.js')
   const {updateAbilitiesAndEffects}=await import('bar/src/game/abilities.js')
   const enemy=Object.assign(getEnemy(),{x:200,y:200,hp:20000,r:12,dead:false})
@@ -180,6 +215,15 @@ skip()
 assert.equal(game.state,'playing')
 combat.hurtPlayer(10)
 assert.equal(game.player.hp,90)
+const startAmmo=game.player.mags[0]
+const startShots=game.shotsFired
+mouse.down=true
+for(let n=0;n<90;n++)loop.updatePlayer(1/60)
+mouse.down=false
+assert.equal(game.shotsFired-startShots,1)
+assert.equal(game.player.mags[0],startAmmo-1)
+combat.doDodge()
+assert.ok(game.player.dashEnergy<game.player.maxDashEnergy)
 const foe={hp:100,x:0,y:0}
 combat.hitEnemy(foe,5)
 assert.equal(foe.hp,95)

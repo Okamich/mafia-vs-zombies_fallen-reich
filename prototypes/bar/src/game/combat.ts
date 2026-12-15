@@ -138,6 +138,7 @@ export function die(): void {
  * Запускает таймер перезарядки текущего огнестрельного оружия
  */
 export function startReload(): void {
+  if (devMode) return;
   const effWep = getEffectiveWeapon(player, player.wepIdx);
   if (player.mags[player.wepIdx] >= effWep.magSize || player.reloadT > 0) return;
   if (player.reserves[player.wepIdx] <= 0) {
@@ -182,13 +183,15 @@ export function switchWeapon(idx: number): void {
  */
 export function doDodge(): void {
   if (player.dashCd > 0 || player.dashT > 0) return;
-  if (player.dashEnergy < DASH_CONFIG.COST - 0.5) {
+  if (!devMode && player.dashEnergy < DASH_CONFIG.COST - 0.5) {
     S.empty();
     return;
   }
 
-  player.dashEnergy = Math.max(0, player.dashEnergy - DASH_CONFIG.COST);
-  player.dashRegenDelay = DASH_CONFIG.REGEN_DELAY;
+  if (!devMode) {
+    player.dashEnergy = Math.max(0, player.dashEnergy - DASH_CONFIG.COST);
+    player.dashRegenDelay = DASH_CONFIG.REGEN_DELAY;
+  }
 
   let dx = 0;
   let dy = 0;

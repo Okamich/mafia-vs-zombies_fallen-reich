@@ -145,6 +145,11 @@ let holdFireTime = 0;
  */
 export function updatePlayer(dt        )       {
   const p = player;
+  if (devMode) {
+    p.hp = p.maxHp;
+    p.dashEnergy = p.maxDashEnergy;
+    p.dashRegenDelay = 0;
+  }
   p.inv = Math.max(0, p.inv - dt);
   p.boostT = Math.max(0, p.boostT - dt);
   p.flash = Math.max(0, p.flash - dt * 20);
@@ -248,16 +253,16 @@ export function updatePlayer(dt        )       {
     }
   }
 
-  const wantFire = rawWantFire && (effWep.auto !== false || triggerReleased);
+  const wantFire = rawWantFire && (devMode || effWep.auto !== false || triggerReleased);
 
   if (wantFire && p.fireCd <= 0 && p.dashT <= 0) {
     triggerReleased = false;
     if (p.reloadT > 0) {
       // Идет перезарядка
-    } else if (p.mags[p.wepIdx] <= 0) {
+    } else if (!devMode && p.mags[p.wepIdx] <= 0) {
       startReload();
     } else {
-      p.mags[p.wepIdx]--;
+      if (!devMode) p.mags[p.wepIdx]--;
       p.fireCd = effWep.fireRate / p.stats.fireRateMult;
       p.flash = 1;
       incShotsFired();
