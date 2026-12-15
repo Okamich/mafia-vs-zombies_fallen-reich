@@ -339,7 +339,30 @@ assert.ok(station.info().trainX>0)
 station.step(500)
 assert.equal(station.info().state,'win')
 assert.equal(loop.campaign.current.id,'drive-pittsburgh')
-stationNodes.btnMenuW.onclick()
+stationNodes.leaveStation.onclick()
+assert.equal(mounted.dataset.route,'drive-pittsburgh')
+roadFrames.length=0
+const night={...roadWindow,frameElement:mounted}
+night.window=night
+runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1].replace('reset();renderBoards();fit();',
+ 'window.finish=winGame;window.fail=()=>die("car");window.runRace=()=>{for(let i=0;i<9000&&state!=="over";i++)update(1/60)};window.key=boardKey;reset();renderBoards();fit();'),night)
+assert.equal(night.key,'td_board_pittsburgh')
+assert.match(nodes.routeLabel.textContent,/PITTSBURGH/)
+advanceRoad()
+if(mode)nodes.testFinish.click()
+else{
+ night.fail();advanceRoad()
+ assert.equal(nodes.bIndy.hidden,true)
+ assert.equal(loop.campaign.current.id,'drive-pittsburgh')
+ nodes.bAgain.click()
+ night.finish()
+}
+advanceRoad()
+assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')
+if(mode){nodes.bAgain.click();nodes.overTitle.textContent='';night.runRace();assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')}
+assert.equal(nodes.bIndy.hidden,true)
+assert.equal(loop.campaign.current.id,'rescue')
+nodes.bMenu2.click()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 if(mode){

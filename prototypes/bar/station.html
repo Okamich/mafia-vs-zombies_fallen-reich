@@ -137,11 +137,12 @@ h2.sub{font-family:'Press Start 2P',monospace;font-size:clamp(8px,1.6vw,12px);co
 
 <div class="overlay hidden" id="win">
   <div class="panel">
-    <h1 class="title">ПОЕЗД НАДЕЖДЫ УШЁЛ!</h1><div class="stat">Путь свободен. Следующая остановка — Питтсбург.</div>
+    <h1 class="title">ПОЕЗД НАДЕЖДЫ УШЁЛ!</h1><div class="stat">Поезд уходит на восток. Томми садится за руль, чтобы добраться до Питтсбурга раньше состава.</div>
     <div class="stat">Счёт: <b id="winScore">0</b></div>
     <div class="stat">Спасено гражданских: <b id="winCiv">0</b>/12 · Бонус: <b id="winBonus">0</b></div>
     <div class="board" id="boardWin"></div>
-    <button class="btn main" id="btnRestartW">ЕЩЁ РАЗ (ENTER)</button>
+    <button class="btn main" id="leaveStation">В ПИТТСБУРГ →</button>
+    <button class="btn" id="btnRestartW">ЕЩЁ РАЗ (ENTER)</button>
     <button class="btn" id="btnMenuW">В МЕНЮ</button>
   </div>
 </div>
@@ -866,6 +867,9 @@ $('btnPause').onclick=()=>{if(state==='play')pauseGame()};
 $('btnResume').onclick=resumeGame;
 $('btnRestartP').onclick=startGame; $('btnMenuP').onclick=toMenu;
 $('btnRestartO').onclick=startGame; $('btnMenuO').onclick=toMenu;
+$('leaveStation').onclick=()=>{
+ if(state==='win')parent.postMessage('leave-station','*')
+}
 $('btnRestartW').onclick=startGame; $('btnMenuW').onclick=toMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pauseGame();});
 

@@ -515,8 +515,11 @@ let moveTimer=1,staticDist=0,nextStatic=260,zTimer=5;
 let shake=0,flash=0,flashCol='#fff',timeScale=1,deathT=0,cause='car',nextMile=500;
 let sideOff=0,roadOff=0,dashOff=0,tGlobal=0;
 let finish=null,winT=0,banner=null,bFlags=[0,0,0];
-const ohio=window.frameElement?.dataset.route==='drive-ohio'
-const boardKey=ohio?'td_board_ohio':'td_board'
+const route=window.frameElement?.dataset.route
+const ohio=route==='drive-ohio'
+const pittsburgh=route==='drive-pittsburgh'
+if(pittsburgh)$('routeLabel').textContent='COLUMBUS → PITTSBURGH · НОЧЬ'
+const boardKey=pittsburgh?'td_board_pittsburgh':ohio?'td_board_ohio':'td_board'
 if(ohio)$('routeLabel').textContent='INDIANAPOLIS → COLUMBUS · ДЕНЬ'
 let board=[];try{board=JSON.parse(localStorage.getItem(boardKey)||'[]')}catch(e){board=[]}
 let best=board.length?board[0].s:0;
@@ -712,15 +715,18 @@ function renderBoards(){
 }
 function showEnd(win){
  if(devMode)$('testFinish').hidden=true
- $('bIndy').hidden=!win||parent===window;
+ $('bIndy').hidden=pittsburgh||!win||parent===window;
  state='over';if(!win)sfx.over();
  const sc=Math.floor(score);
  const nb=sc>best&&sc>0;
  if(nb)best=sc;
  saveScore(sc);renderBoards();
  if(win){
-  ui.overTitle.textContent=ohio?'КОЛУМБУС':'ИНДИАНАПОЛИС';
-  if(ohio){
+  ui.overTitle.textContent=pittsburgh?'ПИТТСБУРГ':ohio?'КОЛУМБУС':'ИНДИАНАПОЛИС';
+  if(pittsburgh){
+   ui.overCause.textContent='На въезде в город Томми разбивает машину. Дальше придётся идти пешком.';
+   parent.postMessage('pittsburgh-finish','*')
+  }else if(ohio){
    ui.overCause.textContent='У вокзала слышен гудок поезда. Поезд ещё на платформе.';
    $('bIndy').textContent='НА СТАНЦИЮ →'
   }else
@@ -745,9 +751,9 @@ function update(dt){
   score+=S*d*0.055;
   engineSet(S);
   const st=stageOf(elapsed);
-  if(!bFlags[0]&&elapsed>0.5){bFlags[0]=1;setBanner(ohio?'ИНДИАНАПОЛИС · ДЕНЬ':'CHICAGO · ПУНКТ А');}
+  if(!bFlags[0]&&elapsed>0.5){bFlags[0]=1;setBanner(pittsburgh?'КОЛУМБУС · НОЧЬ':ohio?'ИНДИАНАПОЛИС · ДЕНЬ':'CHICAGO · ПУНКТ А');}
   if(!bFlags[1]&&elapsed>28){bFlags[1]=1;setBanner('COUNTRYSIDE');}
-  if(!bFlags[2]&&elapsed>62){bFlags[2]=1;setBanner(ohio?'КОЛУМБУС · ВОКЗАЛ':'INDIANAPOLIS · ПУНКТ Б');}
+  if(!bFlags[2]&&elapsed>62){bFlags[2]=1;setBanner(pittsburgh?'ПИТТСБУРГ':ohio?'КОЛУМБУС · ВОКЗАЛ':'INDIANAPOLIS · ПУНКТ Б');}
   /* только влево/вправо */
   const ax=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);
   player.vx=appr(player.vx,ax*155,1500*dt);

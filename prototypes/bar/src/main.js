@@ -129,6 +129,15 @@ function init()       {
         campaign.complete(campaign.current)
         return
       }
+      if(e.data==='leave-station'&&road.dataset.route==='ohio'&&campaign.current?.id==='drive-pittsburgh'){
+        road.title='Колумбус — Питтсбург'
+        openDrive()
+        return
+      }
+      if(e.data==='pittsburgh-finish'&&road.dataset.route==='drive-pittsburgh'&&campaign.current?.id==='drive-pittsburgh'){
+        campaign.complete(campaign.current)
+        return
+      }
       if(e.data!=='indy-menu')return
       window.removeEventListener('message',receive)
       road.remove()
