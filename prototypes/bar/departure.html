@@ -61,14 +61,18 @@ function finish(){
  done=true
  $('skip').hidden=true
  $('speaker').textContent='Ньюарк'
- $('count').textContent='КОНЕЦ ДЕМО'
+ $('count').textContent='СТАНЦИЯ'
  $('line').textContent='За окном показались огни станции. Вдоль платформы бегут люди. Томми берётся за ручку двери.'
- $('next').textContent='В ГЛАВНОЕ МЕНЮ'
+ $('next').textContent='ВЫЙТИ НА ПЛАТФОРМУ →'
  if(parent!==window)parent.postMessage('departure-cleared','*')
 }
 $('menu').onclick=menu
 $('next').onclick=()=>{
- if(done)return menu()
+ if(done){
+  if(parent===window)window.location.replace('newark.html')
+  else parent.postMessage('enter-newark','*')
+  return
+ }
  if(page===lines.length-1)return finish()
  page++;render()
 }

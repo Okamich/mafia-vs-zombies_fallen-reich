@@ -417,7 +417,7 @@ streetEls.enterBuilding.onclick()
 assert.equal(mounted.dataset.route,'apartments')
 function scene9(extra){
  const el={},events={}
- const w={...roadWindow,frameElement:mounted,localStorage,
+ const w={...roadWindow,frameElement:mounted,localStorage,Image:class{},
  addEventListener:(k,fn)=>events[k]=fn,
  document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
  w.window=w
@@ -516,8 +516,58 @@ else{
  train.el.next.onclick()
 }
 assert.equal(loop.campaign.current.id,'newark')
-assert.equal(train.el.count.textContent,'КОНЕЦ ДЕМО')
+assert.equal(train.el.count.textContent,'СТАНЦИЯ')
 train.el.next.onclick()
+assert.equal(mounted.dataset.route,'newark')
+const nw=scene9(`
+let tick=performance.now()
+window.test={
+ run(n,quiet=false){for(let i=0;i<n;i++){
+   if(quiet)zombies=[]
+   if(G.state==='playing'&&P.hp>0)update(.05)
+   else loop(tick+=50)
+ }draw()},
+ info:()=>[G.state,G.saved,G.dead,G.wave,G.endPhase,P.hp,P.st],
+ die(){P.hp=0},
+ casualty(){spawnPassenger();passengers[0].state='dead';G.dead++;checkEnd()},
+ board(){
+  for(let i=0;i<200&&G.state==='playing';i++){
+    keys.KeyD=P.x<BOARD_PT.x-5;keys.KeyW=P.y>BOARD_PT.y+5
+    update(.033)
+  }
+  if(G.state!=='winAnim')throw Error('Boarding marker unreachable')
+ },
+ waiting(){return passengers.some(p=>p.state==='wait'||p.state==='board')},
+ combat(){keys.ShiftLeft=keys.KeyD=keys.Space=true;for(let i=0;i<3;i++){switchW(i);this.run(30);if(dev&&P.mag[i]!==WPN[i].mag)throw Error('ammo')}keys.ShiftLeft=keys.KeyD=keys.Space=false}
+}`)
+nw.el.btnStart.onclick()
+nw.test.combat()
+nw.events.keydown({code:'Escape'})
+assert.equal(nw.test.info()[0],'paused')
+nw.el.btnResume.onclick()
+if(mode){
+ assert.equal(nw.test.info()[6],100)
+ nw.events.keydown({code:'F8',preventDefault:stub})
+ nw.test.run(80)
+ assert.equal(mounted.dataset.boarded,'0')
+}else{
+ nw.test.die();nw.test.run(35)
+ assert.equal(nw.test.info()[0],'over')
+ assert.equal(loop.campaign.current.id,'newark')
+}
+nw.el.btnRestartO.onclick()
+if(!mode)nw.test.casualty()
+nw.test.run(268,true)
+assert.ok(nw.test.waiting())
+assert.equal(nw.test.info()[1],0)
+nw.test.run(3700,!mode)
+assert.deepEqual([...nw.test.info()].slice(0,5),['playing',mode?20:19,mode?0:1,3,true])
+nw.test.board();nw.test.run(85)
+assert.equal(nw.test.info()[0],'over')
+assert.equal(mounted.dataset.boarded,mode?'20':'19')
+assert.equal(loop.campaign.current.id,'arrival')
+nw.el.btnMenuO.onclick()
+
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -533,7 +583,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -561,7 +611,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all ten mission picks, onward routes, return to menu')
+console.log('PASS: all eleven mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

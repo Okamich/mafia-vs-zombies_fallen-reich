@@ -29,6 +29,7 @@ emit('rescue.html')
 emit('apartments.html')
 emit('escort.html')
 emit('departure.html')
+emit('newark.html')
 emit('index.html')
 emit('src/main.js')
 console.log('Built',seen.size,'files')
@@ -48,7 +49,8 @@ for(const path of seen) if(path.endsWith('.js')){
   const portable=code.replace("road.src='drive.html?v=09'",()=> 'road.srcdoc='+JSON.stringify(read('drive.html').toString()))
     .replace("road.src='rescue.html?v=09'",()=> 'road.srcdoc='+JSON.stringify(read('rescue.html').toString()))
     .replace("road.src='apartments.html'",()=> 'road.srcdoc='+JSON.stringify(read('apartments.html').toString()))
-    .replace("road.src='departure.html'",()=> 'road.srcdoc='+JSON.stringify(read('departure.html').toString()))
+    .replace("road.src='newark.html'",()=> 'road.srcdoc='+JSON.stringify(read('newark.html').toString()))
+    .replace("road.src='departure.html?v=11'",()=> 'road.srcdoc='+JSON.stringify(read('departure.html').toString()))
     .replace("road.src='escort.html?v=10'",()=> 'road.srcdoc='+JSON.stringify(read('escort.html').toString()))
     .replace("road.src='station.html'",()=> 'road.srcdoc='+JSON.stringify(read('station.html').toString()))
     .replace("road.src='indy.html'",()=> 'road.srcdoc='+JSON.stringify(read('indy.html').toString()))
@@ -58,7 +60,7 @@ const page=read('index.html').toString()
   .replace(/<script type="importmap" id="sceneVersions">.*?<\/script>/,'')
   .replace(/<link [^>]*https:[^>]*>/g,'')
   .replace(/\.\/src\/assets\/images\/[\w-]+\.jpg/g,key=>images[key])
-  .replace('<script type="module" src="./src/main.js?v=missions10"></script>',
+  .replace('<script type="module" src="./src/main.js?v=missions11"></script>',
     '<script>globalThis.barArt='+JSON.stringify(images)+'</script>\n'+
     '<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+
     '<script type="module">import "bar/src/main.js"</script>')
