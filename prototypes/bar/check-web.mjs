@@ -493,7 +493,31 @@ convoy.test.step(140)
 assert.equal(convoy.test.status(),'over')
 assert.equal(loop.campaign.current.id,'departure')
 assert.equal(JSON.parse(mounted.dataset.survivors).length,mode?3:2)
-convoy.el.btnMenu.onclick()
+assert.equal(convoy.el.boardTrain.hidden,false)
+convoy.el.boardTrain.onclick()
+assert.equal(mounted.dataset.route,'departure')
+const roster=mounted.dataset.survivors
+for(const [list,line] of [[null,/Я уж думал/],[[],/один/],[['ОХРАННИК 1'],/рассказала/],[['СЕНАТОР КРЕЙН'],/семьям/]]){
+ if(list===null)delete mounted.dataset.survivors
+ else mounted.dataset.survivors=JSON.stringify(list)
+ const preview=scene9('')
+ assert.match(preview.el.line.textContent,line)
+ assert.equal(loop.campaign.current.id,'departure')
+}
+mounted.dataset.survivors=roster
+const train=scene9('')
+assert.match(train.el.party.textContent,mode?/2\/2/:/1\/2/)
+if(mode)train.events.keydown({code:'F8',preventDefault:stub})
+else{
+ for(let i=0;i<4;i++)train.el.next.onclick()
+ assert.equal(train.el.next.textContent,'ПО РУКАМ')
+ train.el.next.onclick()
+ assert.equal(train.el.speaker.textContent,'Томми')
+ train.el.next.onclick()
+}
+assert.equal(loop.campaign.current.id,'newark')
+assert.equal(train.el.count.textContent,'КОНЕЦ ДЕМО')
+train.el.next.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -509,7 +533,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -537,7 +561,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all nine mission picks, onward routes, return to menu')
+console.log('PASS: all ten mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

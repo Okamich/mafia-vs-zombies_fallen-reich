@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Питтсбург · Отправление</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fae8c4;background:radial-gradient(ellipse at 50% 20%,#492b22,#100e12 83%);font:16px Georgia,serif;min-height:100dvh;display:grid;place-items:center}
+main{width:min(920px,95vw);padding:14px 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,small,button{font:bold 12px monospace;letter-spacing:1px;color:#edc482}
+header{margin-bottom:10px}button{background:#231a17;border:1px solid #87603a;padding:12px 16px;cursor:pointer;color:#f6d69d}
+button:hover,button:focus-visible{outline:2px solid #f7c476;outline-offset:2px}
+#window{position:relative;overflow:hidden;border:7px solid #291c1a;border-radius:22px;box-shadow:0 0 0 2px #916139,0 0 0 5px #130e10;height:clamp(120px,40vh,350px)}
+canvas{height:100%;width:100%;image-rendering:pixelated}
+#window:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 42px #130e10; background:linear-gradient(115deg,transparent 58%,#ffddb510 58% 64%,transparent 64% 66%,#ffddb508 66% 69%,transparent 69%)}
+#route{position:absolute;bottom:15px;left:5%;font:bold clamp(11px,2vw,16px) monospace;background:#0f1119db;padding:8px 12px;letter-spacing:2px}
+article{margin:20px 0 10px;padding:clamp(14px,3vw,26px);background:#191518;border:1px solid #916139;border-left:5px solid #bb884c}
+h1{font-size:clamp(19px,3vw,28px);margin:0;color:#f5bd6d}p{font-size:clamp(18px,2.4vw,24px);line-height:1.38;margin:14px 0;min-height:4.15em}
+#next{background:#812f26;color:#fff0cc;border-color:#dc9a59;min-width:160px}footer{flex-wrap:wrap;font-size:11px}#party{letter-spacing:0;color:#d4be99}
+@media(max-width:540px){footer{align-items:stretch;flex-direction:column}button{padding:10px}header{font-size:10px}}
+@media(max-height:500px){#window{height:24vh}article{margin:12px 0 0;padding:10px}p{min-height:0;margin:7px 0;font-size:16px}main{padding:6px 0}}
+</style></head>
+<body><main>
+<header><span>10 / ОТПРАВЛЕНИЕ</span><button id="skip" hidden>F8 · ПРОПУСК</button><button id="menu">В МЕНЮ</button></header>
+<div id="window"><canvas id="view" width="640" height="220" aria-hidden="true"></canvas><div id="route">ПИТТСБУРГ → НЬЮАРК</div></div>
+<article><div class="row"><h1 id="speaker"></h1><small id="count"></small></div>
+<p id="line" aria-live="polite"></p>
+<footer><span id="party"></span><button id="next">ДАЛЬШЕ →</button></footer></article>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const group=JSON.parse(window.frameElement?.dataset.survivors||'null')
+const dev=window.name==='fallen-reich-dev'&&window!==parent
+const vip=group?.includes('СЕНАТОР КРЕЙН')
+const guards=group?.length-Number(vip)
+$('party').textContent=group?'Крейн '+(vip?'в вагоне':'погиб')+' · Охрана '+guards+'/2':'Питтсбург · Вагон № 3'
+const first=!group?'Я уж думал, ты останешься в Питтсбурге. Садись, Томми.':
+ vip?(guards===2?'Крейн с охраной уже в купе. А ты чего в проходе стоишь? Садись.':
+ guards===1?'Крейн в купе. Его охранник всё смотрит на дверь. Ждёт напарника.':'Крейн просил передать тебе спасибо. Он сам напишет семьям охранников.'):
+ guards?'Охрана рассказала мне про Крейна. Ты сделал всё, что мог.':'Я видел, как ты вернулся один. Про квартиру можешь не рассказывать.'
+const lines=[
+ ['Джузеппе',first],
+ ['Томми','У тебя ещё есть знакомые в Нью-Йорке? Мне нужна Свити. Её увезли из бара Милли.'],
+ ['Джузеппе','Есть один человек в порту. Он знает всех, кто возит людей через реку. Дай мне её фотографию.'],
+ ['Томми','Держи. Только верни потом. Она у меня одна.'],
+ ['Джузеппе','В Ньюарке на станции ждут люди. Помоги мне посадить их в поезд. А в Нью-Йорке я отведу тебя к своему человеку.'],
+ ['Томми','По рукам. В Ньюарке я выхожу первым. Скажи машинисту, чтоб без нас не трогался.']
+]
+let page=0,done=false
+function render(){
+ const [name,line]=lines[page]
+ $('speaker').textContent=name
+ $('line').textContent=line
+ $('count').textContent=(page+1)+' / '+lines.length
+ $('next').textContent=page===4?'ПО РУКАМ':page===5?'К НЬЮАРКУ →':'ДАЛЬШЕ →'
+ $('skip').hidden=!dev
+}
+function menu(){if(parent===window)window.location.replace('./');else parent.postMessage('indy-menu','*')}
+function finish(){
+ if(done)return
+ done=true
+ $('skip').hidden=true
+ $('speaker').textContent='Ньюарк'
+ $('count').textContent='КОНЕЦ ДЕМО'
+ $('line').textContent='За окном показались огни станции. Вдоль платформы бегут люди. Томми берётся за ручку двери.'
+ $('next').textContent='В ГЛАВНОЕ МЕНЮ'
+ if(parent!==window)parent.postMessage('departure-cleared','*')
+}
+$('menu').onclick=menu
+$('next').onclick=()=>{
+ if(done)return menu()
+ if(page===lines.length-1)return finish()
+ page++;render()
+}
+addEventListener('keydown',e=>{
+ if(e.repeat){if(['Enter','Space'].includes(e.code))e.preventDefault();return}
+ if(e.code==='Escape')menu()
+ if(dev&&e.code==='F8'){e.preventDefault();finish()}
+ if(['Enter','Space'].includes(e.code)&&e.target?.tagName!=='BUTTON'){e.preventDefault();$('next').onclick()}
+})
+$('skip').onclick=finish
+render()
+// Ночной город за окном. Все слои повторяются с разной скоростью.
+const g=$('view').getContext('2d')
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function paint(ms){
+ const t=ms/1000
+ const sky=g.createLinearGradient(0,0,0,165)
+ sky.addColorStop(0,'#11192e');sky.addColorStop(.64,'#643858');sky.addColorStop(1,'#e28c58')
+ box(0,0,640,220,sky)
+ for(let i=1;i<76;i++)box(i*251%640,i*i*23%90,1,1,'#ffe7c0aa')
+ disc(493,51,40,'#fff5b80c');disc(493,51,30,'#ffecb51c');disc(493,51,21,'#ffe6b4')
+ for(let layer=0;layer<2;layer++){
+  const width=layer?48:32,offset=t*(layer?27:9)
+  for(let i=Math.floor(offset/width);i<=Math.floor(offset/width)+640/width+1;i++){
+   const x=i*width-offset,y=(layer?112:74)+(i*47+i*i*3)%52,c=layer?'#1e1b30':'#40304b'
+   box(x,y,width-1,200,c)
+   if(i%4===0){box(x+8,y-25,7,26,c);box(x+8,y-26,7,2,'#ee7659')}
+   for(let j=0;j<5;j++)for(let k=0;k<4;k++)if((i*17+j*13+k*7+i*k)%11<4)box(x+5+k*(width/4-1),y+7+j*9,4,4,layer?'#f8bc70':'#ba806b')
+  }
+ }
+ box(0,170,640,50,'#121522')
+ for(let i=0;i<80;i++)box((i*59+640-t*41%640)%640,173+i*17%42,3+i%11,1,i%4?'#51344a':'#ae6557')
+ for(let x=-(t*125%200);x<640;x+=200){
+  box(x,45,6,175,'#100f1b');box(x-12,54,30,4,'#100f1b')
+  g.strokeStyle='#151222';g.beginPath();g.moveTo(x,55);g.quadraticCurveTo(x+100,89,x+200,55);g.stroke()
+ }
+ box(0,210,640,10,'#0c0c14')
+ if(!reduced)requestAnimationFrame(paint)
+}
+paint(0)
+</script></body></html>

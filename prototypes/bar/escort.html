@@ -107,6 +107,7 @@
     <div class="breakdown" id="breakdown"></div>
     <div class="namebox">ИМЯ ДЛЯ РЕКОРДА: <input id="nameInput" maxlength="12" value="ТОММИ"></div>
     <button class="btn" id="btnSave">СОХРАНИТЬ</button>
+    <button class="btn big" id="boardTrain" hidden>СЕСТЬ В ПОЕЗД →</button>
     <button class="btn" id="btnRestart">ПОВТОРИТЬ ЭСКОРТ [R]</button>
     <button class="btn" id="btnMenu">В МЕНЮ</button>
     <div class="board"><h3>ТАБЛИЦА РЕКОРДОВ</h3><div id="boardEnd"></div></div>
@@ -961,6 +962,7 @@ function updateDying(dt){
 
 /* ============================ END SCREEN ============================ */
 function showEnd(win){
+  $('boardTrain').hidden=!win
   if(win&&parent!==window)parent.postMessage({type:'escort-cleared',survivors:allies.filter(a=>!a.dead).map(a=>a.label)},'*')
   $('btnSave').hidden=dev
   endShown=true;
@@ -1674,6 +1676,11 @@ $('btnStart').onclick=function(){SFX.click();startGame();};
 $('btnResume').onclick=function(){togglePause();};
 $('btnRestartP').onclick=function(){SFX.click();startGame();};
 $('btnMenuP').onclick=function(){SFX.click();toMenu();};
+$('boardTrain').onclick=()=>{
+ if(state!=='over'||!lastRun?.win)return
+ if(parent===window)window.location.replace('departure.html')
+ else parent.postMessage('board-train','*')
+}
 $('btnRestart').onclick=function(){SFX.click();startGame();};
 $('btnMenu').onclick=function(){SFX.click();toMenu();};
 $('btnSave').onclick=function(){saveRunScore();};

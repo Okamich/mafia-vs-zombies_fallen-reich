@@ -86,7 +86,7 @@ function init(): void {
   window.addEventListener('keydown',e=>{
     if(missions.open||e.target===picker)e.stopImmediatePropagation()
   },true)
-  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments']){
+  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure']){
     $('pick-'+id).onclick=()=>{
       if(state!=='menu')return
       missions.close()
@@ -118,11 +118,12 @@ function init(): void {
         'drive-indy':'Чикаго — Индианаполис',indy:'Индианаполис · Автодром',
         'drive-ohio':'Индианаполис — Колумбус',ohio:'Колумбус · Поезд надежды',
         'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам',
-        apartments:'Питтсбург · Квартира 501'
+        apartments:'Питтсбург · Квартира 501',departure:'Поезд · Отправление'
       }[id]
       if(alreadyLoaded)return
       if(id==='indy')road.src='indy.html'
       else if(id==='ohio')road.src='station.html'
+      else if(id==='departure')road.src='departure.html'
       else if(id==='apartments')road.src='apartments.html'
       else if(id==='rescue')road.src='rescue.html?v=09'
       else road.src='drive.html?v=09'
@@ -139,12 +140,20 @@ function init(): void {
       if(route==='apartments'&&entry.id==='apartments'&&e.data==='start-escort'){
         road.dataset.route='escort'
         road.title='Питтсбург · Эвакуация на вокзал'
-        road.src='escort.html'
+        road.src='escort.html?v=10'
         return
       }
       if(route==='escort'&&e.data?.type==='escort-cleared'){
         road.dataset.survivors=JSON.stringify(e.data.survivors)
         if(entry.id==='apartments')campaign.complete(entry)
+        return
+      }
+      if(route==='escort'&&entry.id==='departure'&&e.data==='board-train'){
+        openScene()
+        return
+      }
+      if(route==='departure'&&entry.id==='departure'&&e.data==='departure-cleared'){
+        campaign.complete(entry)
         return
       }
       if(route===entry.id){
