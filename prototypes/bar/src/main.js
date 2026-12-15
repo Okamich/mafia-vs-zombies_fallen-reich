@@ -1,6 +1,6 @@
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer.js';
 import {
-  enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
+  testing, skipForTest, enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
   startGame,
   pauseGame,
   resumeGame,
@@ -41,6 +41,16 @@ function updateSettingsUI()       {
 }
 
 function init()       {
+  if(testing){
+    const skip=$('testSkip')
+    if(skip){
+      skip.classList.remove('hidden')
+      skip.onclick=()=>{skip.blur();skipForTest()}
+    }
+    window.addEventListener('keydown',e=>{
+      if(e.code==='F8'&&!e.repeat){e.preventDefault();skipForTest()}
+    })
+  }
   // Bind event listeners to DOM buttons
   const startBtn = $('startBtn');
   if (startBtn) {
@@ -61,6 +71,7 @@ function init()       {
     if(state!=='victory'||entry?.id!=='bar'||!campaign.complete(entry))return
     const driving=campaign.current
     const road=document.createElement('iframe')
+    if(testing)road.name='transition-test'
     road.title='Чикаго — Индианаполис'
     road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
     road.onload=()=>road.focus()

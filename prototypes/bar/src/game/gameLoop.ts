@@ -1,6 +1,18 @@
-import {selectMap,inAlley,locked,arrived,tickAlley} from './alley'
+import {selectMap,inAlley,locked,arrived,travelling,leaveAlley,tickAlley} from './alley'
 import {prerenderMap} from '../engine/renderer'
 import {createCampaign} from './campaign'
+const testMode=new URLSearchParams(globalThis.location?.search).get('test')
+export const testing=testMode==='1'||testMode==='bar'
+let autoWin=0
+export function skipForTest(){
+  if(!testing||state!=='playing'||travelling())return
+  if(inAlley)leaveAlley()
+  else if(mission===1){
+    autoWin=0
+    $('banner')?.classList.remove('show')
+    showVictoryScreen()
+  }
+}
 export let campaign=createCampaign()
 export function beginCampaign(){
   campaign=createCampaign()
@@ -618,6 +630,7 @@ export function startAttract(): void {
 export function startGame(missionNum: number = 1): void {
   setState('playing');
   setMission(missionNum);
+  autoWin=testMode==='bar'&&missionNum===1 ? .85 : 0
   if(missionNum===1&&campaign.current?.id!=='bar'){
     campaign=createCampaign()
     campaign.complete(campaign.current)
@@ -760,7 +773,7 @@ export function gameOver(): void {
   if (bestScore2El) bestScore2El.textContent = best.toString();
 
   const lb = loadLB();
-  const qual = score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
+  const qual = !testing && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
   const nameRowEl = $('nameRow');
   if (nameRowEl) {
     nameRowEl.style.display = qual ? 'block' : 'none';
@@ -774,6 +787,7 @@ export function gameOver(): void {
  * Сохраняет имя и текущие очки игрока в локальную таблицу лидеров
  */
 export function saveScore(): void {
+  if(testing)return
   const lb = loadLB();
   const nameInputEl = $('nameInput') as HTMLInputElement;
   const name = ((nameInputEl ? nameInputEl.value : '').trim() || 'СТРЕЛОК').toUpperCase().slice(0, 14);
@@ -829,7 +843,7 @@ export function showVictoryScreen(): void {
   if (vicBestScoreEl) vicBestScoreEl.textContent = Math.max(score, best).toString();
 
   const lb = loadLB();
-  const qual = score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
+  const qual = !testing && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
   const vicNameRowEl = $('vicNameRow');
   if (vicNameRowEl) {
     vicNameRowEl.style.display = qual ? 'block' : 'none';
@@ -844,6 +858,7 @@ export function showVictoryScreen(): void {
  * Сохраняет рекорд победы в таблицу лидеров
  */
 export function saveVictoryScore(): void {
+  if(testing)return
   const lb = loadLB();
   const nameInputEl = $('vicNameInput') as HTMLInputElement;
   const name = ((nameInputEl ? nameInputEl.value : '').trim() || 'ВЕТЕРАН').toUpperCase().slice(0, 14);
@@ -918,6 +933,10 @@ export function update(dt: number): void {
     if (comboT <= 0) setCombo(0);
   }
 
+  if(autoWin>0){
+    autoWin-=dt
+    if(autoWin<=0){skipForTest();return}
+  }
   if(inAlley&&locked()){
     tickAlley(dt)
     return

@@ -49,6 +49,7 @@
 <body>
 <div id="stage">
   <canvas id="game" width="270" height="480"></canvas>
+  <button hidden id="testFinish" style="position:absolute;bottom:10px;right:10px;z-index:9;color:#ffdc88;background:#261b13;padding:8px">ТЕСТ · F8 › Финиш</button>
   <div id="btns">
     <button id="bSound" class="ibtn" title="Звук (M)">♪</button>
     <button id="bPause" class="ibtn" title="Пауза (P)">II</button>
@@ -683,7 +684,15 @@ function winGame(){
  pop(player.x,player.y-30,'+500 ФИНИШ','#8fd8ff');
 }
 function fmtDate(){const d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}
-function saveScore(s){board.push({s:Math.floor(s),d:fmtDate()});
+const testing=window.name==='transition-test'&&parent!==window
+function skipRoad(){
+ if(testing&&state==='playing')winGame()
+}
+if(testing){
+ $('testFinish').hidden=false
+ $('testFinish').addEventListener('click',skipRoad)
+}
+function saveScore(s){if(testing)return;board.push({s:Math.floor(s),d:fmtDate()});
  board.sort((a,b)=>b.s-a.s);board=board.slice(0,8);
  try{localStorage.setItem('td_board',JSON.stringify(board))}catch(e){}}
 function renderBoards(){
@@ -1037,6 +1046,7 @@ addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
  keys[e.code]=true;
  if(e.repeat)return;
+ if(testing&&e.code==='F8'){e.preventDefault();skipRoad();return}
  if(e.code==='KeyP'||e.code==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();}
  if(e.code==='Space'||e.code==='Enter'){
   if(state==='menu')start();else if(state==='over')start();else if(state==='paused')resumeGame();}

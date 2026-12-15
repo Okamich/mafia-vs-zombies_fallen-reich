@@ -136,6 +136,12 @@ function story(){
   if(time<14)return '— Стойте… Он же был мёртв.'
   return '— Томми! Они идут на нас!'
 }
+export function leaveAlley(){
+  driveTime=0
+  mouse.down=false
+  visible('hud',false)
+  say('— Предупреди дона! Он у Милли!')
+}
 export function tickAlley(dt       ){
   if(state!=='playing')return
   if(arrived())return
@@ -175,10 +181,7 @@ export function tickAlley(dt       ){
   const near=Math.hypot(player.x-exit.x,player.y-exit.y)<96
   say(near?'Садись в машину!':'— Их слишком много! Томми, к машине! '+(player.x<exit.x?'→':'←'))
   if(near&&time-retreatAt>=1.6){
-    driveTime=0
-    mouse.down=false
-    visible('hud',false)
-    say('— Предупреди дона! Он у Милли!')
+    leaveAlley()
   }
 }
 
