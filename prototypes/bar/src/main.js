@@ -1,3 +1,5 @@
+import {WEAPONS} from './data/weapons.js'
+import {DASH_CONFIG} from './game/combat.js'
 import {devMode,setDevMode} from './game/dev.js'
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer.js';
 import {
@@ -89,9 +91,23 @@ function init()       {
     road.title='Чикаго — Индианаполис'
     road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
     road.onload=()=>road.focus()
+    let atTrack=false
     const receive=(e             )=>{
       if(e.source!==road.contentWindow)return
-      if(e.data==='indy-finish'&&campaign.current===driving)campaign.complete(driving)
+      if(e.data==='indy-finish'&&campaign.current===driving&&campaign.complete(driving)){
+        atTrack=true
+        road.title='Индианаполис · Автодром'
+        road.dataset.loadout=JSON.stringify({
+          weapons:WEAPONS,dash:DASH_CONFIG,muted,
+          portrait:'./src/assets/images/tommy_portrait_1786275980074.jpg'
+        })
+        road.src='indy.html'
+        return
+      }
+      if(atTrack&&e.data==='indy-cleared'&&campaign.current?.id==='indy'){
+        campaign.complete(campaign.current)
+        return
+      }
       if(e.data!=='indy-menu')return
       window.removeEventListener('message',receive)
       road.remove()

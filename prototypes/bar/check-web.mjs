@@ -167,7 +167,7 @@ if(mode){
 assert.equal(game.state,'victory')
 let mounted,receive
 document.body={appendChild:f=>mounted=f}
-document.createElement=()=>({style:{},remove(){mounted=null}})
+document.createElement=()=>({style:{},dataset:{},contentWindow:{},remove(){mounted=null}})
 globalThis.addEventListener=(name,fn)=>{if(name==='message')receive=fn}
 globalThis.removeEventListener=()=>{}
 elements.get('driveBtn').onclick()
@@ -186,21 +186,85 @@ const roadWindow={name:mounted.name,setTimeout:stub,parent:{postMessage:data=>re
 roadWindow.window=roadWindow
 const driveCode=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
 runInNewContext(driveCode.replace('reset();renderBoards();fit();',`
-  window.collide=()=>{const z={x:10,y:10};zombies.push(z);zombieHit(z);crash();return [hp,state]}
+  window.forceWin=winGame;window.collide=()=>{const z={x:10,y:10};zombies.push(z);zombieHit(z);crash();return [hp,state]}
   reset();renderBoards();fit();`),roadWindow,{timeout:3000})
 for(let i=0;i<90;i++)roadFrames.shift()(performance.now()+i*16)
 assert.ok(!nodes.dbg?.textContent,nodes.dbg?.textContent)
 if(mode){
   assert.deepEqual([...roadWindow.collide()],[3,'playing'])
   nodes.testFinish.click()
-  for(let i=90;i<210;i++)roadFrames.shift()(performance.now()+i*16)
-  assert.equal(loop.campaign.current.id,'indy')
-  nodes.bMenu2.click()
 }else{
   roadEvents.keydown({code:'F8',preventDefault:stub})
-  roadEvents.keydown({code:'Escape'})
-  nodes.bMenuP.click()
+  assert.equal(loop.campaign.current.id,'drive-indy')
+  roadWindow.forceWin()
 }
+for(let i=90;i<210;i++)roadFrames.shift()(performance.now()+i*16)
+assert.equal(nodes.bIndy.hidden,false)
+assert.equal(loop.campaign.current.id,'drive-indy')
+nodes.bIndy.click()
+assert.equal(loop.campaign.current.id,'indy')
+assert.ok(mounted.srcdoc.includes('НА АВТОДРОМ'))
+const trackEls={},trackEvents={},trackFrames=[]
+const trackWindow={...roadWindow,frameElement:mounted,navigator:{maxTouchPoints:0},localStorage,
+  requestAnimationFrame:fn=>trackFrames.push(fn),
+  addEventListener:(name,fn)=>trackEvents[name]=fn,
+  document:{...roadWindow.document,getElementById:id=>trackEls[id]??={
+    style:{},classList:stub,clientWidth:1280,clientHeight:720,
+    getContext:()=>stub,addEventListener:(k,fn)=>trackEls[id][k]=fn}}}
+trackWindow.window=trackWindow
+const trackScript=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
+runInNewContext(trackScript+`
+window.testTrack={
+  status:()=>({state,phase,partIdx,repStage,hp:player.hp,boxHp,ammo:player.weapons[player.wpn].mag}),
+  hurt:()=>damagePlayer(1000),breakBox:()=>shakeBox(999),
+  step(n){for(let i=0;i<n&&state==='play';i++)update(.05);hudSync(.2);render()},
+  search(){
+    const part=PARTS[partIdx]
+    const pt=part.pts.find(x=>!x.used)
+    player.x=pt.x+(part.kind==='car'?77:0);player.y=pt.y
+  },
+  deliver(){player.x=MECH.x;player.y=MECH.y+136},
+  quiet(){zombies=[];mouse.down=0},
+  shoot(){mouse.down=1}
+}`,trackWindow,{timeout:5000})
+const tr=trackWindow.testTrack
+assert.equal(tr.status().state,'menu')
+trackEls.startBtn.click()
+assert.equal(tr.status().state,'play')
+tr.hurt()
+tr.step(30)
+if(!mode){
+  assert.equal(tr.status().state,'over')
+  trackEls.againBtn.click()
+}else{
+  assert.equal(tr.status().hp,100)
+  tr.shoot();tr.step(80);assert.equal(tr.status().ammo,30)
+}
+trackEvents.keydown({code:'Escape'})
+assert.equal(tr.status().state,'pause')
+trackEls.restartBtn.click()
+for(let i=0;i<15&&tr.status().phase==='parts';i++){
+  tr.quiet();tr.search();tr.step(62)
+}
+assert.equal(tr.status().phase,'deliver')
+tr.quiet();tr.deliver();tr.step(2)
+assert.equal(tr.status().phase,'defend')
+if(mode){
+  tr.breakBox()
+  assert.equal(tr.status().boxHp,60)
+  tr.step(450);assert.equal(tr.status().repStage,2)
+  tr.step(420);assert.equal(tr.status().repStage,3)
+  tr.step(400)
+  assert.equal(tr.status().state,'over')
+  assert.equal(loop.campaign.current.id,'drive-ohio')
+  trackEls.againBtn.click();trackEls.skipIndy.onclick();tr.step(30)
+  assert.equal(tr.status().state,'over')
+}else{
+  tr.breakBox();tr.step(30)
+  assert.equal(tr.status().state,'over')
+  assert.equal(loop.campaign.current.id,'indy')
+}
+trackEls.menuBtn2.click()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 if(mode){

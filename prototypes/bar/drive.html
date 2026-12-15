@@ -44,6 +44,7 @@
   #dbg{position:fixed;left:4px;bottom:4px;z-index:99;color:#f55;font-size:8px;font-family:monospace;
        pointer-events:none;text-shadow:1px 1px 0 #000}
   @keyframes blink{50%{opacity:.35}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -96,6 +97,7 @@
       <div id="newBest" class="badge hidden">★ НОВЫЙ РЕКОРД ★</div>
       <div class="board" id="boardOver"></div>
       <div class="rowbtns">
+        <button id="bIndy" class="btn" hidden>НА АВТОДРОМ →</button>
         <button id="bAgain" class="btn">► ЕЩЁ РАЗ</button>
         <button id="bMenu2" class="btn alt2">МЕНЮ</button>
       </div>
@@ -707,7 +709,7 @@ function renderBoards(){
 }
 function showEnd(win){
  if(devMode)$('testFinish').hidden=true
- if(win&&parent!==window)parent.postMessage('indy-finish','*');
+ $('bIndy').hidden=!win||parent===window;
  state='over';if(!win)sfx.over();
  const sc=Math.floor(score);
  const nb=sc>best&&sc>0;
@@ -715,7 +717,7 @@ function showEnd(win){
  saveScore(sc);renderBoards();
  if(win){
   ui.overTitle.textContent='ИНДИАНАПОЛИС';
-  ui.overCause.textContent='Томми добрался до Индианаполиса. Конец демо.';
+  ui.overCause.textContent='Мотор глохнет. На автодроме ещё горит свет.';
  }else{
   ui.overTitle.textContent=cause==='car'?'АВАРИЯ!':'СЪЕДЕН!';
   ui.overCause.textContent=cause==='car'?'Ты врезался в машину из потока...':'Зомби-нацисты остановили машину...';
@@ -1081,6 +1083,9 @@ ui.bPause.addEventListener('click',e=>{e.stopPropagation();
  if(state==='playing')pauseGame();else if(state==='paused')resumeGame();
  if(document.activeElement)document.activeElement.blur();});
 ui.bStart.addEventListener('click',start);
+$('bIndy').addEventListener('click',()=>{
+ if(state==='over'&&!$('bIndy').hidden)parent.postMessage('indy-finish','*')
+})
 ui.bAgain.addEventListener('click',start);
 ui.bRestart.addEventListener('click',start);
 ui.bResume.addEventListener('click',resumeGame);
