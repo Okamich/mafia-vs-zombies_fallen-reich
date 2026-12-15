@@ -1,6 +1,6 @@
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer';
 import {
-  testing, skipForTest, enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
+  testing, quickBar, skipForTest, enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
   startGame,
   pauseGame,
   resumeGame,
@@ -44,12 +44,17 @@ function init(): void {
   if(testing){
     const skip=$('testSkip')
     if(skip){
+      if(quickBar){
+        const direct=$('directBar')
+        if(direct)direct.textContent='СРАЗУ К ПОБЕДЕ'
+        skip.textContent='ТЕСТ · БАР БЕЗ ВОЛН · F8'
+      }
       skip.classList.remove('hidden')
       skip.onclick=()=>{skip.blur();skipForTest()}
     }
     window.addEventListener('keydown',e=>{
-      if(e.code==='F8'&&!e.repeat){e.preventDefault();skipForTest()}
-    })
+      if((e.code==='F8'||e.key==='F8')&&!e.repeat){e.preventDefault();skipForTest()}
+    },true)
   }
   // Bind event listeners to DOM buttons
   const startBtn = $('startBtn');

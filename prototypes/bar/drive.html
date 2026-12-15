@@ -686,7 +686,9 @@ function winGame(){
 function fmtDate(){const d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}
 const testing=window.name==='transition-test'&&parent!==window
 function skipRoad(){
- if(testing&&state==='playing')winGame()
+ if(!testing)return
+ if(state==='paused')resumeGame()
+ if(state==='playing')winGame()
 }
 if(testing){
  $('testFinish').hidden=false
@@ -1046,7 +1048,7 @@ addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
  keys[e.code]=true;
  if(e.repeat)return;
- if(testing&&e.code==='F8'){e.preventDefault();skipRoad();return}
+ if(testing&&(e.code==='F8'||e.key==='F8')){e.preventDefault();skipRoad();return}
  if(e.code==='KeyP'||e.code==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();}
  if(e.code==='Space'||e.code==='Enter'){
   if(state==='menu')start();else if(state==='over')start();else if(state==='paused')resumeGame();}

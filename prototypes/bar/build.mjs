@@ -50,3 +50,18 @@ const page=read('index.html').toString()
     '<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+
     '<script type="module">import "bar/src/main.js"</script>')
 writeFileSync(join(root,'dist','Millies-Bar.html'),page)
+
+// Publish one version-consistent test page without depending on query strings.
+const testPage=page.replace('<html lang="ru">','<html lang="ru" data-transitions="auto">')
+  .replace('<title>','<title>ТЕСТ · ')
+  .replace('>БАР МИЛЛИ</button>','>СРАЗУ К ПОБЕДЕ</button>')
+const paths=Object.fromEntries(Object.keys(images).map(path=>[path,path]))
+const online=testPage.replace(/<script>globalThis.barArt=.*?<\/script>/,'<script>globalThis.barArt='+JSON.stringify(paths)+'</script>')
+  .replace(/data:image\/\w+;base64,[A-Za-z0-9+/=]+/g,uri=>{
+    const match=Object.keys(images).find(key=>images[key]===uri)
+    if(!match)throw Error('Unresolved artwork')
+    return match
+  })
+writeFileSync(join(root,'transitions.html'),online)
+writeFileSync(join(root,'dist','transitions.html'),online)
+writeFileSync(join(root,'dist','Fallen-Reich-Test.html'),testPage)

@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs'
 import {registerHooks} from 'node:module'
 import assert from 'node:assert/strict'
-const page=readFileSync(new URL('./dist/Millies-Bar.html',import.meta.url),'utf8')
+const dedicated=process.argv[2]==='dedicated'
+const page=readFileSync(new URL(dedicated?'./transitions.html':'./dist/Millies-Bar.html',import.meta.url),'utf8')
 const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1])
 globalThis.barArt=JSON.parse(page.match(/globalThis.barArt=(.+?)<\/script>/)[1])
 registerHooks({resolve(name,ctx,next){return next(imports[name]||name,ctx)}})
@@ -9,8 +10,9 @@ const stub=new Proxy(function(){return stub},{get:(_,k)=>k==='length'?0:k==='dat
 const elements=new Map([...page.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{style:{},getAttribute:stub,setAttribute:stub,appendChild:stub,dataset:{},querySelector:stub,classList:stub,getContext:()=>stub,children:[],querySelectorAll:()=>[],addEventListener:stub}]))
 let frames=[]
 Object.assign(globalThis,{window:globalThis,innerWidth:1024,innerHeight:768,addEventListener:stub,Image:class{},requestAnimationFrame:fn=>frames.push(fn),document:{addEventListener:stub,getElementById:id=>elements.get(id),createElement:()=>stub,querySelectorAll:()=>[]}})
-const mode=['bar','1'].includes(process.argv[2])?process.argv[2]:''
-globalThis.location={search:'?test='+mode}
+const mode=dedicated?'bar':['bar','1'].includes(process.argv[2])?process.argv[2]:''
+globalThis.location={search:dedicated?'':'?test='+mode}
+document.documentElement={dataset:{transitions:page.match(/data-transitions="([^"]+)"/)?.[1]}}
 const handlers={}
 globalThis.addEventListener=(name,fn)=>{if(name==='keydown')(handlers[name]??=[]).push(fn)}
 const skip=()=>handlers.keydown.forEach(fn=>fn({target:{tagName:'BODY'},code:'F8',preventDefault:stub}))
@@ -87,13 +89,18 @@ assert.equal(game.mission,0)
 elements.get('enterBar').onclick()
 elements.get('enterBar').onclick()
 assert.equal(loop.campaign.current.id,'bar')
-assert.equal(game.wave,1)
+assert.equal(game.wave,mode==='bar'?5:1)
 assert.equal(game.kills,0)
 assert.ok(!keys.KeyD)
 if(mode==='bar'){
-  advance(60)
+  assert.equal(game.state,'victory')
+  assert.equal(game.toSpawn,0)
+  assert.ok(!enemyPool.some(e=>e.active))
+  for(let i=0;i<60;i++)frames.shift()(performance.now()+16*i)
+  assert.ok(!enemyPool.some(e=>e.active))
   assert.equal(game.kills,0)
 }else if(mode==='1'){
+  loop.pauseGame()
   skip()
   assert.equal(game.kills,0)
 }else for(let i=0;i<10000&&game.state==='playing';i++){
@@ -136,6 +143,9 @@ assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 elements.get('directBar').onclick()
 assert.equal(game.mission,1)
-advance(60)
+if(mode==='bar'){
+  assert.equal(game.state,'victory')
+  assert.ok(!enemyPool.some(e=>e.active))
+}else advance(60)
 assert.equal(game.state,mode==='bar'?'victory':'playing')
 console.log('PASS: transitions and direct bar',mode||'normal')

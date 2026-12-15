@@ -17,6 +17,8 @@
 
 ## Проверка переходов
 
-- [?test=bar](https://fallen-reich.layero.app/?test=bar) — автоматическая победа после 0,85 секунды игры в баре. Работает и после интро, и при прямом входе.
+[Отдельная тестовая страница](https://fallen-reich.layero.app/transitions.html) — «Сразу к победе» без F8. Проверка через node check-web.mjs dedicated. После сборки включать transitions.html в коммит.
+
+- [?test=bar](https://fallen-reich.layero.app/?test=bar) — победа до запуска первой волны. Работает и после интро, и при прямом входе.
 - [?test=1](https://fallen-reich.layero.app/?test=1) — ручной пропуск через F8 или кнопку. В переулке начинается поездка, в баре открывается победа, на трассе запускается финиш. В тестовых режимах записи рекордов отключены.
 - Без параметров пропуск отключён. Проверки после сборки — node check-web.mjs, node check-web.mjs bar, node check-web.mjs 1 в prototypes/bar.

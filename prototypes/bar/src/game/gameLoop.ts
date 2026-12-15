@@ -1,14 +1,16 @@
 import {selectMap,inAlley,locked,arrived,travelling,leaveAlley,tickAlley} from './alley'
 import {prerenderMap} from '../engine/renderer'
 import {createCampaign} from './campaign'
-const testMode=new URLSearchParams(globalThis.location?.search).get('test')
+const testMode=globalThis.document?.documentElement?.dataset?.transitions==='auto'?'bar':new URLSearchParams(globalThis.location?.search).get('test')
 export const testing=testMode==='1'||testMode==='bar'
-let autoWin=0
+export const quickBar=testMode==="bar"
 export function skipForTest(){
-  if(!testing||state!=='playing'||travelling())return
+  if(!testing||travelling())return
+  if(state==='paused')resumeGame()
+  if(state!=='playing')return
   if(inAlley)leaveAlley()
   else if(mission===1){
-    autoWin=0
+    setWave(5);setWaveClear(false);setClearT(0)
     $('banner')?.classList.remove('show')
     showVictoryScreen()
   }
@@ -630,7 +632,7 @@ export function startAttract(): void {
 export function startGame(missionNum: number = 1): void {
   setState('playing');
   setMission(missionNum);
-  autoWin=testMode==='bar'&&missionNum===1 ? .85 : 0
+
   if(missionNum===1&&campaign.current?.id!=='bar'){
     campaign=createCampaign()
     campaign.complete(campaign.current)
@@ -726,6 +728,10 @@ export function startGame(missionNum: number = 1): void {
 
   if(inAlley){
     setWave(1);setWaveClear(false);setToSpawn(0);setQueue([]);setClearT(0)
+    return
+  }
+  if(quickBar&&missionNum===1){
+    skipForTest()
     return
   }
   if (missionNum === 2) {
@@ -933,10 +939,6 @@ export function update(dt: number): void {
     if (comboT <= 0) setCombo(0);
   }
 
-  if(autoWin>0){
-    autoWin-=dt
-    if(autoWin<=0){skipForTest();return}
-  }
   if(inAlley&&locked()){
     tickAlley(dt)
     return
@@ -1060,5 +1062,5 @@ export function enterBar(){
   const entry=campaign.current
   if(state!=='playing'||!arrived()||entry?.id!=='alley'||!campaign.complete(entry))return
   startGame(1)
-  banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
+  if(!quickBar)banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
 }
