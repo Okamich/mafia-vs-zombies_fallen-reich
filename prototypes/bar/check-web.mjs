@@ -417,9 +417,9 @@ streetEls.enterBuilding.onclick()
 assert.equal(mounted.dataset.route,'apartments')
 function scene9(extra){
  const el={},events={}
- const w={...roadWindow,frameElement:mounted,localStorage,Image:class{},
+ const w={...roadWindow,navigator:{},frameElement:mounted,localStorage,Image:class{},
  addEventListener:(k,fn)=>events[k]=fn,
- document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
+ document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={firstElementChild:{style:{}},value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
  w.window=w
  runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]+extra,w)
  return {el,events,test:w.test}
@@ -589,9 +589,34 @@ else{
  ny.el.next.onclick()
 }
 assert.equal(loop.campaign.current.id,'chrysler')
-assert.equal(ny.el.count.textContent,'КОНЕЦ ДЕМО')
+assert.equal(ny.el.count.textContent,'ВЕСТИБЮЛЬ')
 ny.el.next.onclick()
-
+assert.equal(mounted.dataset.route,'chrysler')
+const tower=scene9(`
+window.test={
+ step(n){while(n--&&state==='playing')update(1/60);render();syncHud();return state},
+ jump(){jumpPressed();this.step(5);return [P.y<0,P.stam===STAM_MAX].join(',')},
+ protect(){damagePlayer(150,0);landImpact(800);fireGun();return P.hp===100&&WPS[0].mag===30&&bullets.at(-1).dmg===9999},
+ die(){P.dead=true;P.hp=0;endT=.1},
+ land(){P.x=worldW/2;P.y=PENT_Y-10;P.vy=100;P.onGround=false;P.fallApex=null}
+}`)
+tower.el.bStart.onclick()
+assert.equal(tower.test.step(3),'playing')
+tower.events.keydown({code:'Escape',preventDefault:stub})
+assert.equal(tower.test.step(1),'paused')
+tower.el.bResume.onclick()
+assert.equal(tower.test.jump(),'true,'+!!mode)
+if(mode)assert.ok(tower.test.protect())
+if(mode)tower.events.keydown({code:'F8',preventDefault:stub})
+else{
+ tower.test.die()
+ assert.equal(tower.test.step(20),'over')
+ tower.el.bRetry.onclick()
+ tower.test.land()
+}
+assert.equal(tower.test.step(90),'win')
+assert.equal(loop.campaign.current.id,'boss')
+tower.el.bMenu3.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -607,7 +632,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -635,7 +660,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all twelve mission picks, onward routes, return to menu')
+console.log('PASS: all thirteen mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

@@ -59,14 +59,14 @@ function finish(){
  $('card').classList.remove('wire')
  $('skip').hidden=true
  $('speaker').textContent='Крайслер-билдинг'
- $('count').textContent='КОНЕЦ ДЕМО'
+ $('count').textContent='ВЕСТИБЮЛЬ'
  $('line').textContent='Томми складывает телеграмму в карман и толкает тяжёлую дверь вестибюля. Впереди — подъём на 77-й этаж.'
- $('next').textContent='В ГЛАВНОЕ МЕНЮ'
+ $('next').textContent='НАЧАТЬ ПОДЪЁМ →'
  if(parent!==window)parent.postMessage('arrival-cleared','*')
  paint(performance.now())
 }
 function advance(){
- if(done)return menu()
+ if(done){if(parent===window)window.location.replace('chrysler.html');else parent.postMessage('enter-chrysler','*');return}
  if(page===pages.length-1)return finish()
  if(page===0)exitAt=performance.now()
  page++;show();paint(performance.now())
