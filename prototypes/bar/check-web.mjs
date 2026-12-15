@@ -616,7 +616,47 @@ else{
 }
 assert.equal(tower.test.step(90),'win')
 assert.equal(loop.campaign.current.id,'boss')
-tower.el.bMenu3.onclick()
+tower.el.enterBoss.onclick()
+assert.equal(mounted.dataset.route,'boss')
+const don=scene9(`
+window.test={
+ step(n){while(n--)update(STEP);render();return S.mode},
+ die(){hurtPlayer(150);return S.player.hp},
+ wave(){
+  hitBoss(400,'body',500,120);update(STEP)
+  if(!S.wave.active||!S.enemies.some(e=>!e.dead))return 0
+  for(const e of S.enemies)if(!e.dead)killEnemy(e)
+  this.step(82)
+  return S.boss.phase
+ },
+ beat(){hitBoss(9999,'body',500,120)},
+ collapse(){for(const c of S.columns.slice(0,3))dmgColumn(c,c.hp,c.x,240)}
+}`)
+don.el.btnStart.onclick()
+assert.equal(don.test.step(3),'play')
+don.events.keydown({code:'Escape'})
+don.el.btnResume.onclick()
+if(mode){
+ assert.equal(don.test.die(),100)
+ don.events.keydown({code:'F8',preventDefault:stub})
+}else{
+ don.test.die()
+ assert.equal(don.test.step(100),'over')
+ assert.equal(loop.campaign.current.id,'boss')
+ don.el.btnRetry.onclick()
+ assert.equal(don.test.wave(),2)
+ assert.equal(don.test.wave(),3)
+ don.test.beat()
+ assert.equal(don.test.step(1100),'win')
+ assert.equal(don.el.winTitle.textContent,'ДОН ПОВЕРЖЕН')
+}
+assert.equal(loop.campaign.current.id,'port')
+don.el.btnNext.onclick()
+don.test.collapse()
+assert.equal(don.test.step(1150),'win')
+assert.equal(don.el.winTitle.textContent,'ДОМ ДОНА РУХНУЛ')
+assert.equal(loop.campaign.current.id,'port')
+don.el.btnMenuW.onclick()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 const dialog=elements.get('missions')
@@ -632,7 +672,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival','chrysler','boss']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -660,7 +700,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all thirteen mission picks, onward routes, return to menu')
+console.log('PASS: all fourteen mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

@@ -223,6 +223,7 @@ h1.title{font-family:'Poiret One';font-size:clamp(30px,7vw,56px);color:var(--gol
     <div id="winNew" style="color:var(--gold);font-size:10px;margin-top:6px"></div>
     <div class="rule"></div>
     <div id="scores3"></div>
+    <button class="btn" id="enterBoss">В ПЕНТХАУС →</button>
     <button class="btn" id="bRetryW">ЕЩЁ РАЗ [R]</button>
     <button class="btn ghost" id="bMenu3">В МЕНЮ</button>
   </div>
@@ -566,6 +567,10 @@ $('bResume').onclick=resumeGame;
 $('bRestart1').onclick=startGame;
 $('bMenu1').onclick=toMenu;
 $('bRetry').onclick=startGame;
+$('enterBoss').onclick=()=>{
+ if(parent===window)window.location.replace('boss.html')
+ else parent.postMessage('enter-boss','*')
+}
 $('bRetryW').onclick=startGame;
 $('bMenu2').onclick=toMenu;
 $('bMenu3').onclick=toMenu;
