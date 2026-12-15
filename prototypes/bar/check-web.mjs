@@ -214,7 +214,7 @@ const trackWindow={...roadWindow,frameElement:mounted,navigator:{maxTouchPoints:
 trackWindow.window=trackWindow
 const trackScript=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
 runInNewContext(trackScript+`
-window.testTrack={
+window.testTrack={finish,
   status:()=>({state,phase,partIdx,repStage,hp:player.hp,boxHp,ammo:player.weapons[player.wpn].mag}),
   hurt:()=>damagePlayer(1000),breakBox:()=>shakeBox(999),
   step(n){for(let i=0;i<n&&state==='play';i++)update(.05);hudSync(.2);render()},
@@ -264,7 +264,34 @@ if(mode){
   assert.equal(tr.status().state,'over')
   assert.equal(loop.campaign.current.id,'indy')
 }
-trackEls.menuBtn2.click()
+if(!mode){
+ trackEls.leaveIndy.onclick()
+ assert.equal(loop.campaign.current.id,'indy')
+ trackEls.againBtn.click();tr.finish();tr.step(30)
+}
+trackEls.leaveIndy.onclick()
+assert.equal(mounted.dataset.route,'drive-ohio')
+assert.equal(loop.campaign.current.id,'drive-ohio')
+roadFrames.length=0
+const ohioWindow={...roadWindow,frameElement:mounted}
+ohioWindow.window=ohioWindow
+runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1].replace('reset();renderBoards();fit();',
+ 'window.finish=winGame;window.fail=()=>die("car");reset();renderBoards();fit();'),ohioWindow)
+assert.match(nodes.routeLabel.textContent,/COLUMBUS/)
+let t=performance.now()
+function advanceRoad(){for(let i=0;i<180;i++)roadFrames.shift()(t+=16)}
+if(!mode){
+ ohioWindow.fail();advanceRoad()
+ assert.equal(loop.campaign.current.id,'drive-ohio')
+ assert.equal(nodes.bIndy.hidden,true)
+ nodes.bAgain.click()
+ ohioWindow.finish()
+}else nodes.testFinish.click()
+advanceRoad()
+assert.equal(nodes.overTitle.textContent,'КОЛУМБУС')
+assert.equal(nodes.bIndy.hidden,true)
+assert.equal(loop.campaign.current.id,'ohio')
+nodes.bMenu2.click()
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 if(mode){

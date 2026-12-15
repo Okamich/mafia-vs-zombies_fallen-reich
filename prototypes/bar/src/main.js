@@ -91,6 +91,10 @@ function init()       {
     road.title='Чикаго — Индианаполис'
     road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
     road.onload=()=>road.focus()
+    function openDrive(){
+      road.dataset.route=campaign.current.id
+      road.src='drive.html'
+    }
     let atTrack=false
     const receive=(e             )=>{
       if(e.source!==road.contentWindow)return
@@ -108,6 +112,16 @@ function init()       {
         campaign.complete(campaign.current)
         return
       }
+      if(atTrack&&e.data==='leave-indy'&&campaign.current?.id==='drive-ohio'){
+        atTrack=false
+        road.title='Индианаполис — Колумбус'
+        openDrive()
+        return
+      }
+      if(e.data==='ohio-finish'&&road.dataset.route==='drive-ohio'&&campaign.current?.id==='drive-ohio'){
+        campaign.complete(campaign.current)
+        return
+      }
       if(e.data!=='indy-menu')return
       window.removeEventListener('message',receive)
       road.remove()
@@ -116,7 +130,7 @@ function init()       {
     }
     window.addEventListener('message',receive)
     suspendCombat(true)
-    road.src='drive.html'
+    openDrive()
     document.body.appendChild(road)
   }
   const loadGameBtn = $('loadGameBtn');

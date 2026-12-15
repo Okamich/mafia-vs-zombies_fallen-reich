@@ -60,7 +60,7 @@
     <div class="panel">
       <div class="ttl">FALLEN REICH<br>TRAFFIC DASH</div>
       <div class="sub">★ США · 1931 · СУХОЙ ЗАКОН ★</div>
-      <div class="sub red">CHICAGO → INDIANAPOLIS · 3 ЭТАПА</div>
+      <div class="sub red" id="routeLabel">CHICAGO → INDIANAPOLIS · 3 ЭТАПА</div>
       <div class="rules">
         Доберись до <b>ПУНКТ Б</b>.<br>
         Руль: <b>← → / A D</b> или <b>тяни пальцем</b><br>
@@ -515,7 +515,10 @@ let moveTimer=1,staticDist=0,nextStatic=260,zTimer=5;
 let shake=0,flash=0,flashCol='#fff',timeScale=1,deathT=0,cause='car',nextMile=500;
 let sideOff=0,roadOff=0,dashOff=0,tGlobal=0;
 let finish=null,winT=0,banner=null,bFlags=[0,0,0];
-let board=[];try{board=JSON.parse(localStorage.getItem('td_board')||'[]')}catch(e){board=[]}
+const ohio=window.frameElement?.dataset.route==='drive-ohio'
+const boardKey=ohio?'td_board_ohio':'td_board'
+if(ohio)$('routeLabel').textContent='INDIANAPOLIS → COLUMBUS · ДЕНЬ'
+let board=[];try{board=JSON.parse(localStorage.getItem(boardKey)||'[]')}catch(e){board=[]}
 let best=board.length?board[0].s:0;
 
 function reset(){
@@ -699,7 +702,7 @@ if(devMode){
 }
 function saveScore(s){if(devMode)return;board.push({s:Math.floor(s),d:fmtDate()});
  board.sort((a,b)=>b.s-a.s);board=board.slice(0,8);
- try{localStorage.setItem('td_board',JSON.stringify(board))}catch(e){}}
+ try{localStorage.setItem(boardKey,JSON.stringify(board))}catch(e){}}
 function renderBoards(){
  const html=board.length
   ?'<div class="row h"><span>РЕКОРДЫ</span><span>ДАТА</span></div>'+
@@ -709,14 +712,18 @@ function renderBoards(){
 }
 function showEnd(win){
  if(devMode)$('testFinish').hidden=true
- $('bIndy').hidden=!win||parent===window;
+ $('bIndy').hidden=ohio||!win||parent===window;
  state='over';if(!win)sfx.over();
  const sc=Math.floor(score);
  const nb=sc>best&&sc>0;
  if(nb)best=sc;
  saveScore(sc);renderBoards();
  if(win){
-  ui.overTitle.textContent='ИНДИАНАПОЛИС';
+  ui.overTitle.textContent=ohio?'КОЛУМБУС':'ИНДИАНАПОЛИС';
+  if(ohio){
+   ui.overCause.textContent='У вокзала слышен гудок поезда. Продолжение следует.';
+   if(parent!==window)parent.postMessage('ohio-finish','*')
+  }else
   ui.overCause.textContent='Мотор глохнет. На автодроме ещё горит свет.';
  }else{
   ui.overTitle.textContent=cause==='car'?'АВАРИЯ!':'СЪЕДЕН!';
@@ -738,9 +745,9 @@ function update(dt){
   score+=S*d*0.055;
   engineSet(S);
   const st=stageOf(elapsed);
-  if(!bFlags[0]&&elapsed>0.5){bFlags[0]=1;setBanner('CHICAGO · ПУНКТ А');}
+  if(!bFlags[0]&&elapsed>0.5){bFlags[0]=1;setBanner(ohio?'ИНДИАНАПОЛИС · ДЕНЬ':'CHICAGO · ПУНКТ А');}
   if(!bFlags[1]&&elapsed>28){bFlags[1]=1;setBanner('COUNTRYSIDE');}
-  if(!bFlags[2]&&elapsed>62){bFlags[2]=1;setBanner('INDIANAPOLIS · ПУНКТ Б');}
+  if(!bFlags[2]&&elapsed>62){bFlags[2]=1;setBanner(ohio?'КОЛУМБУС · ВОКЗАЛ':'INDIANAPOLIS · ПУНКТ Б');}
   /* только влево/вправо */
   const ax=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0);
   player.vx=appr(player.vx,ax*155,1500*dt);
@@ -1013,8 +1020,16 @@ function render(){
  }
  drawParts(false);
  ctx.restore();
- const ep=gatherEnv(envs);
- renderLights(ox,oy,envs,ep.lampPts,ep.neonPts);
+ if(ohio){
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  ctx.fillStyle='rgba(255,231,179,0.14)';
+  ctx.fillRect(0,0,IW,IH);
+  ctx.restore();
+ }else{
+  const ep=gatherEnv(envs);
+  renderLights(ox,oy,envs,ep.lampPts,ep.neonPts);
+ }
  /* banner */
  if(banner){
   const a=banner.t<0.4?banner.t/0.4:banner.t>2.4?Math.max(0,(3-banner.t)/0.6):1;

@@ -152,6 +152,7 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pix
     <div class="story" id="overText"></div>
     <div class="story" id="overStats" style="color:#f5d87a"></div>
     <div class="board" id="boardOver"></div>
+    <button class="btn hidden" id="leaveIndy">В КОЛУМБУС →</button>
     <button class="btn" id="againBtn">► ЕЩЁ РАЗ</button>
     <button class="btn dark" id="menuBtn2">В МЕНЮ</button>
   </div>
@@ -190,7 +191,7 @@ function dodge(){
 function finish(){
  if(pendingOver)return
  phase='escape'
- endGame(1,'МАШИНА НА ХОДУ','Механик закатывает рукав. На руке след укуса. «За руль, Томми. Я их задержу». В зеркале вспыхивает бокс №3. Впереди — Колумбус. Здесь демо заканчивается.')
+ endGame(1,'МАШИНА НА ХОДУ','Механик закатывает рукав. На руке след укуса. «За руль, Томми. Я их задержу». В зеркале вспыхивает бокс №3. К рассвету Томми выходит на шоссе до Колумбуса.')
 }
 function skip(){
  if(!dev||pendingOver)return
@@ -519,7 +520,13 @@ function doPause(){clearInput();state='pause';$('pause').classList.remove('hidde
 function doResume(){state='play';$('pause').classList.add('hidden');}
 function toMenu(){if(parent!==window){parent.postMessage('indy-menu','*');return}state='menu';$('pause').classList.add('hidden');$('over').classList.add('hidden');hud.classList.add('hidden');touchUI.classList.add('hidden');$('menu').classList.remove('hidden');renderBoards();}
 function endGame(win,title,text){if(pendingOver!==null)return;pendingOver={win,title,text};overDelay=win?1.2:1.0;if(win){score+=1000+Math.floor(boxHp)*10;sWin();}else sLose();}
-function showOver(){const p=pendingOver;$('skipIndy').hidden=true;if(p.win)parent.postMessage('indy-cleared','*');state='over';hud.classList.add('hidden');touchUI.classList.add('hidden');
+let canLeave=false
+$('leaveIndy').onclick=()=>{
+ if(state==='over'&&canLeave)parent.postMessage('leave-indy','*')
+}
+function showOver(){const p=pendingOver;
+ canLeave=!!p.win;$('leaveIndy').classList.toggle('hidden',!canLeave);
+ $('skipIndy').hidden=true;if(p.win)parent.postMessage('indy-cleared','*');state='over';hud.classList.add('hidden');touchUI.classList.add('hidden');
  $('overTitle').textContent=p.title;$('overTitle').style.color=p.win?'#9fdc8a':'#c96a4a';
  $('overText').textContent=p.text;
  $('overStats').textContent='СЧЁТ: '+pad7(score)+' · УБИТО ЗОМБИ: '+kills+' · ВРЕМЯ: '+Math.floor(gTime)+'с';
