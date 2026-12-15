@@ -552,6 +552,7 @@ if(mode){
  assert.equal(mounted.dataset.boarded,'0')
 }else{
  nw.test.die();nw.test.run(35)
+ assert.equal(nw.el.arrive.hidden,true)
  assert.equal(nw.test.info()[0],'over')
  assert.equal(loop.campaign.current.id,'newark')
 }
@@ -566,7 +567,30 @@ nw.test.board();nw.test.run(85)
 assert.equal(nw.test.info()[0],'over')
 assert.equal(mounted.dataset.boarded,mode?'20':'19')
 assert.equal(loop.campaign.current.id,'arrival')
-nw.el.btnMenuO.onclick()
+assert.equal(nw.el.arrive.hidden,false)
+nw.el.arrive.onclick()
+assert.equal(mounted.dataset.route,'arrival')
+const total=mounted.dataset.boarded
+delete mounted.dataset.boarded
+assert.match(scene9('').el.result.textContent,/МАНХЭТТЕН/)
+mounted.dataset.boarded='0'
+assert.match(scene9('').el.line.textContent,/перчатка/)
+mounted.dataset.boarded=total
+const ny=scene9('')
+assert.match(ny.el.result.textContent,new RegExp(total+' / 20'))
+if(mode)ny.events.keydown({code:'F8',preventDefault:stub})
+else{
+ ny.el.next.onclick()
+ ny.el.next.onclick()
+ assert.match(ny.el.line.textContent,/77-М/)
+ ny.el.next.onclick()
+ ny.el.next.onclick()
+ assert.equal(loop.campaign.current.id,'arrival')
+ ny.el.next.onclick()
+}
+assert.equal(loop.campaign.current.id,'chrysler')
+assert.equal(ny.el.count.textContent,'КОНЕЦ ДЕМО')
+ny.el.next.onclick()
 
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
@@ -583,7 +607,7 @@ function pick(id){
 elements.get('missionsBtn').onclick()
 elements.get('closeMissions').onclick()
 assert.equal(dialog.open,false)
-for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark']){
+for(const id of ['drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival']){
  pick(id)
  assert.equal(mounted.dataset.route,id)
  assert.equal(JSON.parse(mounted.dataset.loadout).weapons.length,3)
@@ -611,7 +635,7 @@ if(mode){
   assert.equal(storage.get('fallen-reich.dev'),'off')
 }
 pick('bar')
-console.log('PASS: all eleven mission picks, onward routes, return to menu')
+console.log('PASS: all twelve mission picks, onward routes, return to menu')
 assert.equal(game.mission,1)
 skip()
 assert.equal(game.state,'playing')

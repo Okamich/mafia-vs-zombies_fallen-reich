@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нью-Йорк · Прибытие</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffe9bb;background:radial-gradient(ellipse at top,#352131,#0a0c14 80%);min-height:100dvh;display:grid;place-items:center}
+main{width:min(95vw,960px);padding:12px 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,small,button,footer{font:bold 12px monospace;letter-spacing:1px;color:#edc482}
+header{margin-bottom:10px}button{background:#21191b;border:1px solid #946b42;color:#ffe5af;cursor:pointer;padding:12px 16px}
+button:hover,button:focus-visible{outline:2px solid #edc482;outline-offset:2px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #976845}
+article{margin-top:8px;padding:clamp(14px,3vw,24px);background:#19151a;border:1px solid #825938;border-left:5px solid #cf9c5c}
+h1{font: bold clamp(20px,3vw,28px) Georgia,serif;color:#edbc7c;margin:0}
+p{font:clamp(18px,2.4vw,24px)/1.4 Georgia,serif;min-height:3em;margin:12px 0 16px}
+.wire{background:#e8c994;color:#281b1a;border-color:#945c3c}.wire h1,.wire small,.wire footer{color:#5d3525}.wire p{font-family:monospace;font-size:clamp(15px,2vw,20px)}
+#next{background:#822d24;color:#fff4d8;border-color:#d79b5b}footer{flex-wrap:wrap}
+@media(max-width:540px){footer{flex-direction:column;align-items:stretch}header,button{font-size:10px}button{padding:10px}}
+@media(max-height:550px){main{width:min(96vw,120vh)}article{padding:9px}p{min-height:0;font-size:16px;margin:6px 0}button{padding:6px}header{margin-bottom:4px}}
+</style></head>
+<body><main>
+<header><span>12 / НЬЮ-ЙОРК</span><button id="skip" hidden>F8 · ПРОПУСК</button><button id="menu">В МЕНЮ</button></header>
+<canvas id="city" width="640" height="244" aria-label="На рассвете Томми выходит из поезда. Над Манхэттеном виден шпиль Крайслер-билдинг."></canvas>
+<article id="card">
+<div class="row"><h1 id="speaker"></h1><small id="count"></small></div>
+<p id="line" aria-live="polite"></p>
+<footer><span id="result"></span><button id="next">ВЫЙТИ ИЗ ПОЕЗДА</button></footer>
+</article></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const dev=window.name==='fallen-reich-dev'&&window!==parent
+const saved=window.frameElement?.dataset.boarded
+const intro=saved===undefined?'Поезд замер у платформы. За запотевшим стеклом Томми заметил Джузеппе.':
+ saved==='20'?'Последний из двадцати пассажиров сошёл на перрон. Томми задержался в дверях. Джузеппе махнул ему с платформы.':
+ saved==='0'?'В вагоне из Ньюарка тихо. На пустой скамье осталась чья-то перчатка. За окном Джузеппе поднял руку.':
+ 'На перроне пересчитывают тех, кто добрался из Ньюарка. Джузеппе пробирается к вагону с конвертом в руке.'
+$('result').textContent=saved===undefined?'МАНХЭТТЕН · РАССВЕТ':'НЬЮАРК · СПАСЕНО '+saved+' / 20'
+const pages=[
+ ['Нью-Йорк',intro,'ВЫЙТИ ИЗ ПОЕЗДА'],
+ ['Джузеппе','Вот твоя фотография. А вот что прислал мой человек из порта. Читай.','ВСКРЫТЬ КОНВЕРТ'],
+ ['Телеграмма','ДЕВУШКУ С ФОТО УЗНАЛ. ЖИВА. ЕЁ УВЕЗЛИ В КРАЙСЛЕР-БИЛДИНГ. ИЩИТЕ НА 77-М ЭТАЖЕ.','ДАЛЬШЕ →'],
+ ['Томми','Жива… Джузеппе, сможешь вывезти нас обоих?','ДАЛЬШЕ →'],
+ ['Джузеппе','Приводи Свити в порт. Я найду, на чём уйти. Видишь шпиль за крышами? Тебе туда.','К НЕБОСКРЁБУ →']
+]
+let page=0,done=false,exitAt=null
+const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function menu(){if(window===parent)window.location.replace('./');else parent.postMessage('indy-menu','*')}
+function show(){
+ const [name,line,button]=pages[page]
+ $('speaker').textContent=name;$('line').textContent=line;$('next').textContent=button
+ $('count').textContent=(page+1)+' / '+pages.length
+ $('card').classList.toggle('wire',page===2)
+ $('skip').hidden=!dev
+}
+function finish(){
+ if(done)return
+ done=true
+ $('card').classList.remove('wire')
+ $('skip').hidden=true
+ $('speaker').textContent='Крайслер-билдинг'
+ $('count').textContent='КОНЕЦ ДЕМО'
+ $('line').textContent='Томми складывает телеграмму в карман и толкает тяжёлую дверь вестибюля. Впереди — подъём на 77-й этаж.'
+ $('next').textContent='В ГЛАВНОЕ МЕНЮ'
+ if(parent!==window)parent.postMessage('arrival-cleared','*')
+ paint(performance.now())
+}
+function advance(){
+ if(done)return menu()
+ if(page===pages.length-1)return finish()
+ if(page===0)exitAt=performance.now()
+ page++;show();paint(performance.now())
+}
+$('next').onclick=advance;$('menu').onclick=menu;$('skip').onclick=finish
+addEventListener('keydown',e=>{
+ if(e.repeat){if(['Enter','Space'].includes(e.code))e.preventDefault();return}
+ if(e.code==='Escape')menu()
+ if(dev&&e.code==='F8'){e.preventDefault();finish()}
+ if(['Enter','Space'].includes(e.code)&&e.target?.tagName!=='BUTTON'){e.preventDefault();advance()}
+})
+const g=$('city').getContext('2d')
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+function person(x,y,coat,walking){
+ box(x-8,y+1,19,3,'#15141c');box(x-5,y-12,4,13+walking,'#100f19');box(x+1,y-12,4,13-walking,'#100f19')
+ box(x-7,y-28,14,19,coat);box(x-9,y-25,18,11,coat);box(x+4,y-27,2,16,'#a16b4b')
+ box(x-4,y-35,9,8,'#c88a60');box(x-5,y-40,11,6,'#161421');box(x-9,y-35,19,3,'#161421')
+}
+function paint(ms){
+ const t=still?0:ms/1000
+ const sky=g.createLinearGradient(0,0,0,183)
+ sky.addColorStop(0,'#262642');sky.addColorStop(.52,'#b36363');sky.addColorStop(1,'#ffb969')
+ box(0,0,640,244,sky);disc(421,100,37,'#ffd39230');disc(421,100,26,'#ffe1a3')
+ for(let i=0;i<18;i++)box((i*179+t*3)%800-160,22+i*23%86,70+i*5,2+i%4,'#ffca9820')
+ for(let i=0;i<32;i++)box(i*21,80+(i*53)%65,20,115,'#643d52')
+ // Ступенчатый фасад и стальная корона.
+ const x=505
+ box(x-29,109,58,87,'#28263b');box(x-22,82,44,106,'#252137')
+ for(let k=-4;k<=4;k++)box(x+k*5,85,2,90,k>0?'#715064':'#b3765f')
+ box(x-1,8,2,53,'#ffcd85')
+ for(let j=0;j<6;j++){
+  const y=79-j*8,r=23-j*3
+  disc(x,y,r,'#ffd396');disc(x+1,y+1,r-2,'#483750')
+  for(let k=-2;k<=2;k++)box(x+k*r/3,y-4-Math.abs(k),2,4,'#f4af6b')
+ }
+ for(let i=0;i<17;i++){
+  const h=35+(i*41)%54,y=202-h
+  box(i*40,y,39,h,'#252139')
+  for(let k=0;k<4;k++)for(let j=0;j<5;j++)if((i*3+j*2+k)%5<2)box(i*40+6+k*8,y+6+j*8,3,4,'#ce8557')
+ }
+ box(0,190,640,54,'#473442')
+ for(let j=0;j<8;j++)box(0,194+j*j,640,1,'#211d2b')
+ box(0,0,328,14,'#110f1c');box(0,14,308,5,'#392937')
+ for(let i=0;i<3;i++){box(24+i*110,18,3,26,'#191626');disc(25+i*110,45,5,'#ffce87');disc(25+i*110,45,16,'#ffbc501c')}
+ if(!done){
+  box(0,104,289,90,'#161725');box(0,109,286,73,'#573236');box(0,143,286,3,'#be8847')
+  for(let i=0;i<6;i++){box(i*35+4,116,29,25,'#1c1924');box(i*35+6,118,25,20,'#bf7946');box(i*35+17,118,2,20,'#5b3738')}
+  box(217,113,41,71,'#12101b');box(215,183,45,5,'#9b6648');box(212,191,51,4,'#97664b')
+  const f=exitAt===null?0:still?1:Math.min(1,Math.max(0,(ms-exitAt)/1600))
+  person(235+96*f,181+26*Math.min(1,2*f),'#27212e',Math.round(2*Math.sin(f*8*Math.PI)))
+  person(370,207,'#503536',0);box(358,185,10,7,'#f3d9aa')
+ }else{person(465,211,'#27212e',0)}
+ box(0,224,640,20,'#191420');box(0,224,640,2,'#bd7947')
+ g.font='bold 11px monospace';g.fillStyle='#ffcb85';g.fillText(done?'CHRYSLER BUILDING   /   77':'NEW YORK   /   MANHATTAN',15,238)
+}
+function frame(t){paint(t);if(!still&&!done)requestAnimationFrame(frame)}
+show();frame(performance.now())
+</script></body></html>

@@ -81,6 +81,7 @@
     <h1 id="ovTitle" style="font-size:20px">ПОЕЗД УШЁЛ</h1>
     <div class="stats" id="ovStats"></div>
     <div class="lb" id="lbOver"></div>
+    <button class="btn" hidden id="arrive">В НЬЮ-ЙОРК →</button>
     <button class="btn" id="btnRestartO">↻ ЕЩЁ РАЗ (ENTER)</button>
     <button class="btn gray" id="btnMenuO">В МЕНЮ</button>
   </div>
@@ -738,6 +739,7 @@ function startGame(){ ac(); sClick(); hideOv(); resetGame(); G.state='playing'; 
 function pauseGame(){ G.state='paused'; $('pauseStats').innerHTML='СЧЁТ: '+G.score+' · УБИТО: '+G.kills+'<br>СПАСЕНО: '+G.saved+'/'+PASSENGERS+' · ВОЛНА: '+G.wave; showOv('pause'); sClick(); }
 function resumeGame(){ G.state='playing'; hideOv(); sClick(); }
 function finish(win){
+  $('arrive').hidden=!win
   G.state='over';
   if(win){ G.score+=1000+G.saved*150; }
   $('ovTitle').textContent=win?'КУРС НА НЬЮ-ЙОРК!':'ВЫ ПОГИБЛИ';
@@ -762,6 +764,11 @@ $('btnStart').onclick=startGame;
 $('btnResume').onclick=resumeGame;
 $('btnRestartP').onclick=()=>{hideOv();resetGame();G.state='playing';sClick();};
 $('btnMenuP').onclick=()=>{returnMenu();};
+$('arrive').onclick=()=>{
+ if(G.state!=='over'||$('arrive').hidden)return
+ if(parent===window)window.location.replace('arrival.html')
+ else parent.postMessage('enter-arrival','*')
+}
 $('btnRestartO').onclick=()=>{hideOv();resetGame();G.state='playing';sClick();};
 $('btnMenuO').onclick=()=>{returnMenu();};
 if(loadout.muted!==undefined)muted=loadout.muted

@@ -86,7 +86,7 @@ function init()       {
   window.addEventListener('keydown',e=>{
     if(missions.open||e.target===picker)e.stopImmediatePropagation()
   },true)
-  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark']){
+  for(const id of ['alley','bar','drive-indy','indy','drive-ohio','ohio','drive-pittsburgh','rescue','apartments','departure','newark','arrival']){
     $('pick-'+id).onclick=()=>{
       if(state!=='menu')return
       missions.close()
@@ -119,12 +119,13 @@ function init()       {
         'drive-ohio':'Индианаполис — Колумбус',ohio:'Колумбус · Поезд надежды',
         'drive-pittsburgh':'Колумбус — Питтсбург',rescue:'Питтсбург · Путь к апартаментам',
         apartments:'Питтсбург · Квартира 501',departure:'Поезд · Отправление',
-        newark:'Ньюарк · Посадка пассажиров'
+        newark:'Ньюарк · Посадка пассажиров',arrival:'Нью-Йорк · Прибытие'
       }[id]
       if(alreadyLoaded)return
       if(id==='indy')road.src='indy.html'
       else if(id==='ohio')road.src='station.html'
-      else if(id==='newark')road.src='newark.html'
+      else if(id==='arrival')road.src='arrival.html'
+      else if(id==='newark')road.src='newark.html?v=12'
       else if(id==='departure')road.src='departure.html?v=11'
       else if(id==='apartments')road.src='apartments.html'
       else if(id==='rescue')road.src='rescue.html?v=09'
@@ -165,6 +166,14 @@ function init()       {
       if(route==='newark'&&e.data?.type==='newark-cleared'){
         road.dataset.boarded=String(e.data.saved)
         if(entry.id==='newark')campaign.complete(entry)
+        return
+      }
+      if(route==='newark'&&entry.id==='arrival'&&e.data==='enter-arrival'){
+        openScene()
+        return
+      }
+      if(route==='arrival'&&entry.id==='arrival'&&e.data==='arrival-cleared'){
+        campaign.complete(entry)
         return
       }
       if(route===entry.id){
