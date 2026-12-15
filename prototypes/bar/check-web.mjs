@@ -342,7 +342,7 @@ assert.equal(loop.campaign.current.id,'drive-pittsburgh')
 stationNodes.leaveStation.onclick()
 assert.equal(mounted.dataset.route,'drive-pittsburgh')
 roadFrames.length=0
-const night={...roadWindow,frameElement:mounted}
+const night={...roadWindow,frameElement:mounted,location:{protocol:'about:'}}
 night.window=night
 runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1].replace('reset();renderBoards();fit();',
  'window.finish=winGame;window.fail=()=>die("car");window.runRace=()=>{for(let i=0;i<9000&&state!=="over";i++)update(1/60)};window.key=boardKey;reset();renderBoards();fit();'),night)
@@ -362,6 +362,12 @@ assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')
 if(mode){nodes.bAgain.click();nodes.overTitle.textContent='';night.runRace();assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')}
 assert.equal(nodes.bIndy.hidden,false)
 assert.equal(loop.campaign.current.id,'drive-pittsburgh')
+// A hosted drive must open the street even if the parent has an older handler.
+let destination
+night.location={protocol:'https:',replace:url=>destination=url}
+nodes.bIndy.click()
+assert.equal(destination,'rescue.html?v=08b')
+night.location={protocol:'about:'}
 nodes.bIndy.click()
 assert.equal(loop.campaign.current.id,'rescue')
 assert.equal(mounted.dataset.route,'rescue')

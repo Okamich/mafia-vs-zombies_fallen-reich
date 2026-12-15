@@ -1105,7 +1105,12 @@ ui.bPause.addEventListener('click',e=>{e.stopPropagation();
  if(document.activeElement)document.activeElement.blur();});
 ui.bStart.addEventListener('click',start);
 $('bIndy').addEventListener('click',()=>{
- if(state==='over'&&!$('bIndy').hidden)parent.postMessage(pittsburgh?'pittsburgh-finish':ohio?'ohio-finish':'indy-finish','*')
+ if(state!=='over'||$('bIndy').hidden)return
+ if(pittsburgh&&window.location?.protocol!=='about:'&&window.location){
+  window.location.replace('rescue.html?v=08b')
+  return
+ }
+ parent.postMessage(pittsburgh?'pittsburgh-finish':ohio?'ohio-finish':'indy-finish','*')
 })
 ui.bAgain.addEventListener('click',start);
 ui.bRestart.addEventListener('click',start);

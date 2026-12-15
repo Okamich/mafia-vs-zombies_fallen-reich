@@ -107,7 +107,13 @@ body.touch #touchUI{display:block}
 <script>
 "use strict";
 const dev=window.name==='fallen-reich-dev'&&parent!==window
-const loadout=JSON.parse(window.frameElement.dataset.loadout)
+const loadout=JSON.parse(window.frameElement?.dataset.loadout||'null')||{
+ muted:false,weapons:[
+  {name:'Colt 1911',damage:22,auto:false,fireRate:.375,pellets:1},
+  {name:'«Томми-ган»',damage:14,auto:true,fireRate:.1,pellets:1},
+  {name:'Winchester Model 12',damage:18,auto:false,fireRate:1.167,pellets:6}
+ ]
+}
 /* ================= CORE ================= */
 const W=1280,H=720,GROUND=612,LEVEL_W=11600,DOOR_X=10980,GRAV=2300,JUMPV=790;
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
@@ -1214,7 +1220,10 @@ function skipRescue(){
  camX=LEVEL_W-W
 }
 $('skipRescue').onclick=skipRescue
-$('back').onclick=()=>parent.postMessage('indy-menu','*')
+$('back').onclick=()=>{
+ if(parent===window)window.location.replace('./')
+ else parent.postMessage('indy-menu','*')
+}
 function startGame(){
  mouse.down=mouse.just=false
  for(const key in keys)keys[key]=false
@@ -1260,6 +1269,7 @@ try{const n=localStorage.getItem('fr_name');if(n)$('nameInput').value=n;}catch(e
 lbRender($('lbMenu'));
 addEventListener('blur',()=>{if(STATE==='play')togglePause();});
 initGame(); /* world exists behind menu */
+if(parent!==window)parent.postMessage('rescue-ready','*')
 </script>
 </body>
 </html>

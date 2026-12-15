@@ -42,8 +42,8 @@ for(const path of seen) if(path.endsWith('.js')){
   const code=read(path).toString().replace(/(from\s+['"])(\.[\w./]+)(['"])/g,(_,before,name,after)=>
     before+'bar/'+join(dirname(path),name)+after
   ).replace(/['"](\.\/src\/assets\/images\/[\w-]+\.jpg)['"]/g,(_,key)=>'globalThis.barArt['+JSON.stringify(key)+']')
-  const portable=code.replace("road.src='drive.html'",()=> 'road.srcdoc='+JSON.stringify(read('drive.html').toString()))
-    .replace("road.src='rescue.html'",()=> 'road.srcdoc='+JSON.stringify(read('rescue.html').toString()))
+  const portable=code.replace("road.src='drive.html?v=08b'",()=> 'road.srcdoc='+JSON.stringify(read('drive.html').toString()))
+    .replace("road.src='rescue.html?v=08b'",()=> 'road.srcdoc='+JSON.stringify(read('rescue.html').toString()))
     .replace("road.src='station.html'",()=> 'road.srcdoc='+JSON.stringify(read('station.html').toString()))
     .replace("road.src='indy.html'",()=> 'road.srcdoc='+JSON.stringify(read('indy.html').toString()))
   imports['bar/'+path]='data:text/javascript;base64,'+Buffer.from(portable).toString('base64')
@@ -51,7 +51,7 @@ for(const path of seen) if(path.endsWith('.js')){
 const page=read('index.html').toString()
   .replace(/<link [^>]*https:[^>]*>/g,'')
   .replace(/\.\/src\/assets\/images\/[\w-]+\.jpg/g,key=>images[key])
-  .replace('<script type="module" src="./src/main.js"></script>',
+  .replace('<script type="module" src="./src/main.js?v=08b"></script>',
     '<script>globalThis.barArt='+JSON.stringify(images)+'</script>\n'+
     '<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+
     '<script type="module">import "bar/src/main.js"</script>')

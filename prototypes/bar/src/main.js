@@ -93,7 +93,7 @@ function init()       {
     road.onload=()=>road.focus()
     function openDrive(){
       road.dataset.route=campaign.current.id
-      road.src='drive.html'
+      road.src='drive.html?v=08b'
     }
     let atTrack=false
     const receive=(e             )=>{
@@ -134,11 +134,11 @@ function init()       {
         openDrive()
         return
       }
-      if(e.data==='pittsburgh-finish'&&road.dataset.route==='drive-pittsburgh'&&campaign.current?.id==='drive-pittsburgh'){
+      if((e.data==='pittsburgh-finish'||e.data==='rescue-ready')&&road.dataset.route==='drive-pittsburgh'&&campaign.current?.id==='drive-pittsburgh'){
         campaign.complete(campaign.current)
         road.dataset.route='rescue'
         road.title='Питтсбург · Путь к апартаментам'
-        road.src='rescue.html'
+        if(e.data==='pittsburgh-finish')road.src='rescue.html?v=08b'
         return
       }
       if(e.data==='rescue-cleared'&&road.dataset.route==='rescue'&&campaign.current?.id==='rescue'){
