@@ -1,23 +1,31 @@
 import {readFileSync} from 'node:fs'
 import {registerHooks} from 'node:module'
 import assert from 'node:assert/strict'
-const dedicated=process.argv[2]==='dedicated'
-const page=readFileSync(new URL(dedicated?'./transitions.html':'./dist/Millies-Bar.html',import.meta.url),'utf8')
+const page=readFileSync(new URL('./dist/Millies-Bar.html',import.meta.url),'utf8')
 const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1])
 globalThis.barArt=JSON.parse(page.match(/globalThis.barArt=(.+?)<\/script>/)[1])
 registerHooks({resolve(name,ctx,next){return next(imports[name]||name,ctx)}})
 const stub=new Proxy(function(){return stub},{get:(_,k)=>k==='length'?0:k==='data'?[]:k==='width'?800:k==='height'?600:stub})
-const elements=new Map([...page.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{style:{},getAttribute:stub,setAttribute:stub,appendChild:stub,dataset:{},querySelector:stub,classList:stub,getContext:()=>stub,children:[],querySelectorAll:()=>[],addEventListener:stub}]))
+const elements=new Map([...page.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{style:{},blur:stub,getAttribute:stub,setAttribute:stub,appendChild:stub,dataset:{},querySelector:stub,classList:stub,getContext:()=>stub,children:[],querySelectorAll:()=>[],addEventListener:stub}]))
 let frames=[]
 Object.assign(globalThis,{window:globalThis,innerWidth:1024,innerHeight:768,addEventListener:stub,Image:class{},requestAnimationFrame:fn=>frames.push(fn),document:{addEventListener:stub,getElementById:id=>elements.get(id),createElement:()=>stub,querySelectorAll:()=>[]}})
-const mode=dedicated?'bar':['bar','1'].includes(process.argv[2])?process.argv[2]:''
-globalThis.location={search:dedicated?'':'?test='+mode}
-document.documentElement={dataset:{transitions:page.match(/data-transitions="([^"]+)"/)?.[1]}}
+const mode=process.argv.includes('dev')
+const storage=new Map()
+globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 const handlers={}
 globalThis.addEventListener=(name,fn)=>{if(name==='keydown')(handlers[name]??=[]).push(fn)}
 const skip=()=>handlers.keydown.forEach(fn=>fn({target:{tagName:'BODY'},code:'F8',preventDefault:stub}))
 await import('bar/src/main.js')
 const game=await import('bar/src/game/state.js')
+const toggle=()=>{
+  for(const button of ['settingsBtn','devMode','closeSettingsBtn'])elements.get(button).onclick()
+}
+assert.equal(elements.get('devMode').textContent,'ВЫКЛ')
+if(mode){
+  toggle()
+  assert.equal(elements.get('devMode').textContent,'ВКЛ')
+  assert.equal(storage.get('fallen-reich.dev'),'on')
+}
 for(const [key,expected] of [['startBtn','playing'],['escBtn','paused'],['resumeBtn','playing'],['escBtn','paused'],['menuBtn1','menu'],['startBtn','playing']]){
   elements.get(key).onclick()
   assert.equal(game.state,expected)
@@ -31,15 +39,23 @@ const {enemyPool}=await import('bar/src/game/pools.js')
 const combat=await import('bar/src/game/combat.js')
 assert.equal(loop.campaign.current.id,'alley')
 combat.hurtPlayer(100)
+if(mode){
+  assert.equal(game.player.hp,100)
+  assert.equal(game.state,'playing')
+  elements.get('escBtn').onclick()
+  elements.get('restartBtn1').onclick()
+}else{
+assert.equal(game.state,'dying')
 loop.gameOver()
 elements.get('againBtn').onclick()
+}
 assert.equal(game.mission,0)
 assert.equal(game.player.hp,100)
 const alley=await import('bar/src/game/alley.js')
 const renderer=await import('bar/src/engine/renderer.js')
 const advance=n=>{for(let i=0;i<n;i++)loop.update(1/60)}
 if(mode){
-  skip()
+  elements.get('devSkip').onclick()
   assert.equal(alley.travelling(),true)
 }else{
 skip()
@@ -89,20 +105,26 @@ assert.equal(game.mission,0)
 elements.get('enterBar').onclick()
 elements.get('enterBar').onclick()
 assert.equal(loop.campaign.current.id,'bar')
-assert.equal(game.wave,mode==='bar'?5:1)
+assert.equal(game.wave,1)
 assert.equal(game.kills,0)
 assert.ok(!keys.KeyD)
-if(mode==='bar'){
+if(mode){
+  assert.equal(game.state,'playing')
+  const {getEnemy,getGrenade}=await import('bar/src/game/pools.js')
+  const {updateAbilitiesAndEffects}=await import('bar/src/game/abilities.js')
+  const enemy=Object.assign(getEnemy(),{x:200,y:200,hp:20000,r:12,dead:false})
+  combat.hitEnemy(enemy,4,true)
+  assert.equal(enemy.hp,10001)
+  Object.assign(getGrenade(),{life:0,startX:200,startY:200,targetX:201,targetY:203,radius:55,damage:80})
+  updateAbilitiesAndEffects(.02)
+  assert.equal(enemy.hp,2)
+  loop.pauseGame()
+  elements.get('devSkip').onclick()
   assert.equal(game.state,'victory')
   assert.equal(game.toSpawn,0)
   assert.ok(!enemyPool.some(e=>e.active))
-  for(let i=0;i<60;i++)frames.shift()(performance.now()+16*i)
-  assert.ok(!enemyPool.some(e=>e.active))
-  assert.equal(game.kills,0)
-}else if(mode==='1'){
-  loop.pauseGame()
+  elements.get('replayMissionBtn').onclick()
   skip()
-  assert.equal(game.kills,0)
 }else for(let i=0;i<10000&&game.state==='playing';i++){
   loop.update(1/60)
   for(const enemy of enemyPool)if(enemy.active&&!enemy.dead)combat.killEnemy(enemy)
@@ -127,25 +149,38 @@ const roadWindow={name:mounted.name,setTimeout:stub,parent:{postMessage:data=>re
   document:{addEventListener:stub,createElement:()=>({getContext:()=>stub}),
     getElementById:id=>nodes[id]??={style:{},classList:stub,getContext:()=>stub,addEventListener:(k,fn)=>nodes[id][k]=fn}}}
 roadWindow.window=roadWindow
-runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1],roadWindow,{timeout:3000})
+const driveCode=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
+runInNewContext(driveCode.replace('reset();renderBoards();fit();',`
+  window.collide=()=>{const z={x:10,y:10};zombies.push(z);zombieHit(z);crash();return [hp,state]}
+  reset();renderBoards();fit();`),roadWindow,{timeout:3000})
 for(let i=0;i<90;i++)roadFrames.shift()(performance.now()+i*16)
 assert.ok(!nodes.dbg?.textContent,nodes.dbg?.textContent)
-roadEvents.keydown({code:'F8',preventDefault:stub})
 if(mode){
+  assert.deepEqual([...roadWindow.collide()],[3,'playing'])
+  nodes.testFinish.click()
   for(let i=90;i<210;i++)roadFrames.shift()(performance.now()+i*16)
   assert.equal(loop.campaign.current.id,'indy')
   nodes.bMenu2.click()
 }else{
+  roadEvents.keydown({code:'F8',preventDefault:stub})
   roadEvents.keydown({code:'Escape'})
   nodes.bMenuP.click()
 }
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
+if(mode){
+  assert.deepEqual([...storage.keys()],['fallen-reich.dev'])
+  toggle()
+  assert.equal(elements.get('devMode').textContent,'ВЫКЛ')
+  assert.equal(storage.get('fallen-reich.dev'),'off')
+}
 elements.get('directBar').onclick()
 assert.equal(game.mission,1)
-if(mode==='bar'){
-  assert.equal(game.state,'victory')
-  assert.ok(!enemyPool.some(e=>e.active))
-}else advance(60)
-assert.equal(game.state,mode==='bar'?'victory':'playing')
-console.log('PASS: transitions and direct bar',mode||'normal')
+skip()
+assert.equal(game.state,'playing')
+combat.hurtPlayer(10)
+assert.equal(game.player.hp,90)
+const foe={hp:100,x:0,y:0}
+combat.hitEnemy(foe,5)
+assert.equal(foe.hp,95)
+console.log('PASS: transitions, combat and direct bar',mode?'DEV + reset':'normal')

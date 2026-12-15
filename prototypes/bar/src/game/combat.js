@@ -1,3 +1,4 @@
+import {devMode,outgoingDamage} from './dev.js'
                                                    
 import {
   player,
@@ -55,6 +56,7 @@ export function spawnBullet(x        , y        , ang        , isCrit          =
  * Наносит урон врагу, создаёт всплывающие цифры урона и брызги крови
  */
 export function hitEnemy(e       , dmg        , isCrit          = false)       {
+  dmg=outgoingDamage(dmg)
   e.hp -= dmg;
   e.flash = 1;
   incShotsHit();
@@ -100,6 +102,7 @@ export function killEnemy(e       )       {
  * Наносит урон игроку с учётом кадров неуязвимости (i-frames)
  */
 export function hurtPlayer(dmg        )       {
+  if(devMode)return
   if (player.inv > 0 || (player.activeEffects && player.activeEffects.shieldT > 0)) return;
 
   const roundedDmg = Math.max(1, Math.round(dmg));

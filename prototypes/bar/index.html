@@ -788,13 +788,18 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
 #nameRow{margin:10px 0;display:none}
 #nameInput{font-family:'Special Elite';background:#0d0805;border:2px solid var(--gold);color:var(--cream);padding:8px 12px;font-size:15px;letter-spacing:2px;width:220px;text-align:center;outline:none}
 .small{font-size:11px;color:#8f7c4e;letter-spacing:1px;margin-top:8px}
+#devMode{min-width:96px;border:1px solid #876744;border-radius:20px;color:#dfceac;background:#201812;padding:9px 12px;cursor:pointer;font:bold 12px monospace}
+#devMode::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;background:#877963;vertical-align:middle}
+#devMode[aria-checked=true]{background:#493511;color:#ffe395;border-color:#f3c859}
+#devMode[aria-checked=true]::before{background:#ffd269;box-shadow:0 0 9px #ffc55499}
+#settingsOv .panel{max-height:92vh;overflow-y:auto}
 </style>
 </head>
 <body oncontextmenu="return false">
 <canvas id="cv"></canvas>
 <div id="vignette"></div><div id="dmg"></div>
 
-<button type="button" id="testSkip" class="hidden" style="position:fixed;top:12%;right:12px;z-index:42;background:#261b13;color:#ffdc88;border:1px solid #bf8e47;padding:9px;cursor:pointer">ТЕСТ · F8 › Переход</button>
+<button type="button" id="devSkip" class="hidden" style="position:fixed;top:12%;right:12px;z-index:42;background:#261b13;color:#ffdc88;border:1px solid #bf8e47;padding:9px;cursor:pointer">DEV · Пропустить [F8]</button>
 <section id="arrival"  class="hidden" style="position:fixed;inset:0;z-index:19;display:grid;place-content:end center;text-align:center;background:linear-gradient(transparent 44%,#08080bd9 78%);padding-bottom:7vh;color:#ffe0a2">
   <div style="letter-spacing:5px;font:13px monospace">ЧИКАГО · ГЛАВА I</div>
   <h1 style="font:clamp(30px,5vw,58px) Georgia;margin:8px">Бар Милли</h1>
@@ -918,6 +923,13 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
         <button class="btn" id="settShakeBtn" style="padding:7px 14px;font-size:12px;margin:0">ТРЯСКА: ВКЛ</button>
       </div>
 
+      <div style="padding:12px 14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+          <div><b id="devLabel" style="color:var(--gold);font-size:14px">DEV-РЕЖИМ</b>
+          <div style="color:#cbbb92;font-size:12px;margin-top:5px">Урон 9999 · Неуязвимость · Пропуск уровней<br>Рекорды не сохраняются</div></div>
+          <button id="devMode" type="button" role="switch" aria-labelledby="devLabel" aria-checked="false">ВЫКЛ</button>
+        </div>
+      </div>
       <div style="padding:12px 14px;background:rgba(0,0,0,0.4);border:1px solid #4d3b1c;border-radius:4px">
         <b style="color:var(--gold);font-size:12px;margin-bottom:6px;display:block">УПРАВЛЕНИЕ В БАРЕ:</b>
         <div style="font-size:11.5px;color:#cbbb92;line-height:1.75">

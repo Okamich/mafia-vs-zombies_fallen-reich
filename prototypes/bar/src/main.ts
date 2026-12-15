@@ -1,6 +1,7 @@
+import {devMode,setDevMode} from './game/dev'
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer';
 import {
-  testing, quickBar, skipForTest, enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
+  skipLevel, enterBar, startAttract, beginCampaign, retryScene, suspendCombat, campaign,
   startGame,
   pauseGame,
   resumeGame,
@@ -32,7 +33,15 @@ function toggleMute(): void {
   if (settBtn) settBtn.textContent = muted ? '🔇 ЗВУК: ВЫКЛ' : '🔊 ЗВУК: ВКЛ';
 }
 
+function updateDevUI(){
+  const button=$('devMode')
+  if(!button)return
+  button.setAttribute('aria-checked',String(devMode))
+  button.textContent=devMode?'ВКЛ':'ВЫКЛ'
+}
+
 function updateSettingsUI(): void {
+  updateDevUI()
   const settBtn = $('settMuteBtn');
   if (settBtn) settBtn.textContent = muted ? '🔇 ЗВУК: ВЫКЛ' : '🔊 ЗВУК: ВКЛ';
   const shakeBtn = $('settShakeBtn');
@@ -41,21 +50,21 @@ function updateSettingsUI(): void {
 }
 
 function init(): void {
-  if(testing){
-    const skip=$('testSkip')
-    if(skip){
-      if(quickBar){
-        const direct=$('directBar')
-        if(direct)direct.textContent='СРАЗУ К ПОБЕДЕ'
-        skip.textContent='ТЕСТ · БАР БЕЗ ВОЛН · F8'
-      }
-      skip.classList.remove('hidden')
-      skip.onclick=()=>{skip.blur();skipForTest()}
-    }
-    window.addEventListener('keydown',e=>{
-      if((e.code==='F8'||e.key==='F8')&&!e.repeat){e.preventDefault();skipForTest()}
-    },true)
+  const toggle=$('devMode')
+  if(toggle)toggle.onclick=()=>{
+    if(state!=='menu')return
+    setDevMode(!devMode)
+    updateDevUI()
   }
+  updateDevUI()
+  const skip=$('devSkip')
+  if(skip){
+    skip.onmousedown=e=>e.stopPropagation()
+    skip.onclick=()=>{skip.blur();skipLevel()}
+  }
+  window.addEventListener('keydown',e=>{
+    if(devMode&&(e.code==='F8'||e.key==='F8')&&!e.repeat){e.preventDefault();skipLevel()}
+  },true)
   // Bind event listeners to DOM buttons
   const startBtn = $('startBtn');
   if (startBtn) {
@@ -76,7 +85,7 @@ function init(): void {
     if(state!=='victory'||entry?.id!=='bar'||!campaign.complete(entry))return
     const driving=campaign.current
     const road=document.createElement('iframe')
-    if(testing)road.name='transition-test'
+    if(devMode)road.name='fallen-reich-dev'
     road.title='Чикаго — Индианаполис'
     road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
     road.onload=()=>road.focus()

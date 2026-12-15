@@ -1,11 +1,9 @@
 import {selectMap,inAlley,locked,arrived,travelling,leaveAlley,tickAlley} from './alley'
 import {prerenderMap} from '../engine/renderer'
 import {createCampaign} from './campaign'
-const testMode=globalThis.document?.documentElement?.dataset?.transitions==='auto'?'bar':new URLSearchParams(globalThis.location?.search).get('test')
-export const testing=testMode==='1'||testMode==='bar'
-export const quickBar=testMode==="bar"
-export function skipForTest(){
-  if(!testing||travelling())return
+import {devMode} from './dev'
+export function skipLevel(){
+  if(!devMode||travelling())return
   if(state==='paused')resumeGame()
   if(state!=='playing')return
   if(inAlley)leaveAlley()
@@ -730,10 +728,6 @@ export function startGame(missionNum: number = 1): void {
     setWave(1);setWaveClear(false);setToSpawn(0);setQueue([]);setClearT(0)
     return
   }
-  if(quickBar&&missionNum===1){
-    skipForTest()
-    return
-  }
   if (missionNum === 2) {
     banner('МИССИЯ II · ПОРТОВЫЕ СКЛАДЫ · ОБОРОНА НАЧАЛАСЬ!');
     startWave(1);
@@ -779,7 +773,7 @@ export function gameOver(): void {
   if (bestScore2El) bestScore2El.textContent = best.toString();
 
   const lb = loadLB();
-  const qual = !testing && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
+  const qual = !devMode && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
   const nameRowEl = $('nameRow');
   if (nameRowEl) {
     nameRowEl.style.display = qual ? 'block' : 'none';
@@ -793,7 +787,7 @@ export function gameOver(): void {
  * Сохраняет имя и текущие очки игрока в локальную таблицу лидеров
  */
 export function saveScore(): void {
-  if(testing)return
+  if(devMode)return
   const lb = loadLB();
   const nameInputEl = $('nameInput') as HTMLInputElement;
   const name = ((nameInputEl ? nameInputEl.value : '').trim() || 'СТРЕЛОК').toUpperCase().slice(0, 14);
@@ -849,7 +843,7 @@ export function showVictoryScreen(): void {
   if (vicBestScoreEl) vicBestScoreEl.textContent = Math.max(score, best).toString();
 
   const lb = loadLB();
-  const qual = !testing && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
+  const qual = !devMode && score > 0 && (lb.length < 8 || score > lb[lb.length - 1].s);
   const vicNameRowEl = $('vicNameRow');
   if (vicNameRowEl) {
     vicNameRowEl.style.display = qual ? 'block' : 'none';
@@ -864,7 +858,7 @@ export function showVictoryScreen(): void {
  * Сохраняет рекорд победы в таблицу лидеров
  */
 export function saveVictoryScore(): void {
-  if(testing)return
+  if(devMode)return
   const lb = loadLB();
   const nameInputEl = $('vicNameInput') as HTMLInputElement;
   const name = ((nameInputEl ? nameInputEl.value : '').trim() || 'ВЕТЕРАН').toUpperCase().slice(0, 14);
@@ -1026,6 +1020,13 @@ export function suspendCombat(value:boolean){
 }
 export function frame(now: number): void {
   if(suspended)return
+  const button=$('devSkip')
+  if(button){
+    const visible=devMode&&!travelling()&&(state==='playing'||state==='paused')
+    button.classList.toggle('hidden',!visible)
+    const text=inAlley?'DEV · К машине  [F8]':'DEV · Победа  [F8]'
+    if(visible&&button.textContent!==text)button.textContent=text
+  }
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
@@ -1062,5 +1063,5 @@ export function enterBar(){
   const entry=campaign.current
   if(state!=='playing'||!arrived()||entry?.id!=='alley'||!campaign.complete(entry))return
   startGame(1)
-  if(!quickBar)banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
+  banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
 }

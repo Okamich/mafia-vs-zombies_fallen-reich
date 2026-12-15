@@ -1,3 +1,4 @@
+import {outgoingDamage} from './dev.js'
 import { player } from './state.js';
 import { ABILITIES } from '../data/abilities.js';
 import { updateSkillButtonsUI, banner } from './ui.js';
@@ -105,7 +106,7 @@ function explodeGrenade(g                                                       
     const d = Math.hypot(e.x - g.x, e.y - g.y);
     if (d < g.radius + e.r) {
       const dmg = Math.round(g.damage * player.stats.dmgMult * (1 - (d / (g.radius + e.r)) * 0.4));
-      e.hp -= dmg;
+      e.hp -= outgoingDamage(dmg);
       e.flash = 1;
       const kb = e.type === 'brute' ? 2 : 6;
       e.x += ((e.x - g.x) / (d || 1)) * kb;
