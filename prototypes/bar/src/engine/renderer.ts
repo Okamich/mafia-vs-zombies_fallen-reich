@@ -1,3 +1,4 @@
+import {inAlley,paintStreet,drawStreet} from '../game/alley'
 import { TAU, TS, MW, MH, WORLD_W, WORLD_H, clamp, rnd, sRand } from '../utils/math';
 import { grid, LAMPS, solid } from '../data/enemies';
 import { WEAPONS } from '../data/weapons';
@@ -108,6 +109,7 @@ export function prerenderMap(): void {
   decalCv.width = WORLD_W;
   decalCv.height = MH * TS;
   dctx = decalCv.getContext('2d')!;
+  if(inAlley){paintStreet(mctx);return}
   const g = mctx;
 
   for (let ty = 0; ty < MH; ty++) {
@@ -610,6 +612,7 @@ export function render(isTouch: boolean, mouseX: number, mouseY: number): void {
   setCam(ctx, renderState.dpr);
   ctx.drawImage(mapCv, 0, 0);
   ctx.drawImage(decalCv, 0, 0);
+  if(inAlley)drawStreet(ctx)
   if (player.activeEffects && player.activeEffects.slowMoT > 0) {
     ctx.fillStyle = 'rgba(91,192,190,0.1)';
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);

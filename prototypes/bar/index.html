@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Fallen Reich · Бар Милли</title>
+<title>Fallen Reich · Чикаго — Индианаполис</title>
 <meta name="description" content="A noir survival game set in a 1932 speakeasy featuring art deco visuals and intense zombie combat.">
-<meta property="og:title" content="Fallen Reich · Бар Милли">
+<meta property="og:title" content="Fallen Reich · Чикаго — Индианаполис">
 <meta property="og:description" content="A noir survival game set in a 1932 speakeasy featuring art deco visuals and intense zombie combat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -794,6 +794,7 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
 <canvas id="cv"></canvas>
 <div id="vignette"></div><div id="dmg"></div>
 
+<div id="objective" style="display:none;position:fixed;bottom:19%;left:50%;transform:translateX(-50%);z-index:7;pointer-events:none;color:#ffe4a0;background:#120f13e8;border-bottom:2px solid #bc8747;padding:10px 18px;font:bold 15px monospace;text-align:center"></div>
 <div id="hud" class="hidden">
   <!-- TOP LEFT: Portrait on top of Health & Stamina -->
   <div id="hudTopLeft">
@@ -880,9 +881,9 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
 <div class="overlay" id="menu">
   <div id="menuTableCenter">
     <div class="menuButtonsColumn">
-      <button class="menuPixelBtn menuBtnStart" id="startBtn">START GAME</button>
-      <button class="menuPixelBtn menuBtnLoad" id="loadGameBtn">LOAD GAME</button>
-      <button class="menuPixelBtn menuBtnSettings" id="settingsBtn">SETTINGS</button>
+      <button class="menuPixelBtn menuBtnStart" id="startBtn">НОВАЯ ИГРА</button>
+      <button class="menuPixelBtn menuBtnLoad" id="directBar">БАР МИЛЛИ</button>
+      <button class="menuPixelBtn menuBtnSettings" id="settingsBtn">НАСТРОЙКИ</button>
     </div>
   </div>
 </div>
@@ -990,7 +991,7 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
       <div class="stat"><b id="vicAcc">0%</b><span>ТОЧНОСТЬ</span></div>
     </div>
 
-    <div style="background:rgba(20,12,6,0.85);border:1.5px solid #c9a24b;border-radius:4px;padding:14px;margin-bottom:16px;text-align:left">Ключи дона у Томми. Дальше — ночная дорога в Индианаполис. На этом демо бара заканчивается.</div>
+    <div style="background:rgba(20,12,6,0.85);border:1.5px solid #c9a24b;border-radius:4px;padding:14px;margin-bottom:16px;text-align:left">Ключи дона у Томми. Дальше — ночная дорога в Индианаполис. Управление машиной — A и D или стрелки.</div>
 
     <div id="vicNameRow" style="display:none;margin-bottom:14px">
       <div class="flavor" style="margin-bottom:6px">Ваш подвиг войдёт в летопись мафии — впишите позывной:</div>
@@ -1001,6 +1002,7 @@ h1.title{font-family:'Limelight';font-size:clamp(32px,7.4vw,58px);color:var(--go
     <div class="lb" style="margin-bottom:16px"><div class="lbTitle">— ЗАЛ СЛАВЫ ВЕТЕРАНОВ —</div><div id="vicLbOver"></div></div>
 
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="driveBtn">В ИНДИАНАПОЛИС →</button>
       <button class="btn" id="replayMissionBtn">ПЕРЕИГРАТЬ МИССИЮ I</button>
       <button class="btn red" id="victoryMenuBtn">В ГЛАВНОЕ МЕНЮ</button>
     </div>

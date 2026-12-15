@@ -1,3 +1,17 @@
+import {selectMap,inAlley,canShoot,tickAlley} from './alley'
+import {prerenderMap} from '../engine/renderer'
+import {createCampaign} from './campaign'
+export let campaign=createCampaign()
+export function beginCampaign(){
+  campaign=createCampaign()
+  campaign.complete(campaign.current)
+  startGame(0)
+}
+export function retryScene(){
+  if(state==='menu')return beginCampaign()
+  campaign.retry(campaign.current)
+  startGame(mission)
+}
 import {
   state,
   setState,
@@ -174,7 +188,7 @@ export function updatePlayer(dt: number): void {
   }
 
   p.fireCd = Math.max(0, p.fireCd - dt);
-  const rawWantFire = mouse.down;
+  const rawWantFire = mouse.down && canShoot();
 
   if (rawWantFire) {
     holdFireTime += dt;
@@ -576,6 +590,7 @@ export function updateAttract(dt: number): void {
  * Инициализирует сцену главного меню с фоновой анимацией
  */
 export function startAttract(): void {
+  if(inAlley){ selectMap(false);prerenderMap() }
   setState('menu');
   clearAllPools();
 
@@ -603,6 +618,14 @@ export function startAttract(): void {
 export function startGame(missionNum: number = 1): void {
   setState('playing');
   setMission(missionNum);
+  if(missionNum===1&&campaign.current?.id!=='bar'){
+    campaign=createCampaign()
+    campaign.complete(campaign.current)
+    campaign.complete(campaign.current)
+  }
+  const redraw=(missionNum===0)!==inAlley
+  selectMap(missionNum===0)
+  if(redraw)prerenderMap()
   setIsVictory(false);
   clearAllPools();
   dctx.clearRect(0, 0, WORLD_W, WORLD_H);
@@ -634,7 +657,7 @@ export function startGame(missionNum: number = 1): void {
   };
   player.activeEffects = { slowMoT: 0, shieldT: 0, rageT: 0 };
 
-  if (missionNum === 1) {
+  if (missionNum <= 1) {
     // Миссия 1 (Спикизи 1932):
     // 1 волна - Кольт (гранаты заблокированы до 3 волны, слоу-мо заблокировано до 2 волны)
     player.wepIdx = 0;
@@ -688,6 +711,10 @@ export function startGame(missionNum: number = 1): void {
   showOv('victoryOv', false);
   showOv('hud', true);
 
+  if(inAlley){
+    setWave(1);setWaveClear(false);setToSpawn(0);setQueue([]);setClearT(0)
+    return
+  }
   if (missionNum === 2) {
     banner('МИССИЯ II · ПОРТОВЫЕ СКЛАДЫ · ОБОРОНА НАЧАЛАСЬ!');
     startWave(1);
@@ -898,6 +925,13 @@ export function update(dt: number): void {
   updateFX(dt);
   updateAbilitiesAndEffects(dt);
 
+  if(inAlley){
+    if(tickAlley(dt)&&campaign.current?.id==='alley'&&campaign.complete(campaign.current)){
+      startGame(1)
+      banner('БАР МИЛЛИ · НАЙДИ КЛЮЧИ ДОНА')
+      return
+    }
+  }else{
   // Спавн очереди текущей волны
   if (toSpawn > 0) {
     setSpawnT(spawnT - dt);
@@ -947,6 +981,7 @@ export function update(dt: number): void {
     }
   }
 
+  }
   setCamX(camX + (player.x - camX) * (1 - Math.exp(-dt * 9)));
   setCamY(camY + (player.y - camY) * (1 - Math.exp(-dt * 9)));
 
@@ -962,7 +997,14 @@ let last = performance.now();
 /**
  * Главный цикл кадров (Animation Frame Loop): отслеживает dt, обновляет состояние и отрисовывает холст
  */
+let suspended=false
+export function suspendCombat(value:boolean){
+  if(value===suspended)return
+  suspended=value
+  if(!value){last=performance.now();requestAnimationFrame(frame)}
+}
 export function frame(now: number): void {
+  if(suspended)return
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;

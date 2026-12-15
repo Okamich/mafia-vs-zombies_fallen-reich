@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('.',import.meta.url))
+copyFileSync(join(root,'../../src/campaign.mjs'),join(root,'src/game/campaign.ts'))
 const seen=new Set()
 function emit(path) {
   if(seen.has(path)) return
@@ -19,7 +20,9 @@ function emit(path) {
   }
   for(const [asset] of code.matchAll(/src\/assets\/images\/[\w-]+\.jpg/g)) emit(asset)
   writeFileSync(out,code)
+  if(path.endsWith('.js'))writeFileSync(join(root,path),code)
 }
+emit('drive.html')
 emit('index.html')
 emit('src/main.js')
 console.log('Built',seen.size,'files')
@@ -36,7 +39,8 @@ for(const path of seen) if(path.endsWith('.js')){
   const code=read(path).toString().replace(/(from\s+['"])(\.[\w./]+)(['"])/g,(_,before,name,after)=>
     before+'bar/'+join(dirname(path),name)+after
   ).replace(/['"](\.\/src\/assets\/images\/[\w-]+\.jpg)['"]/g,(_,key)=>'globalThis.barArt['+JSON.stringify(key)+']')
-  imports['bar/'+path]='data:text/javascript;base64,'+Buffer.from(code).toString('base64')
+  const portable=code.replace("road.src='drive.html'",()=> 'road.srcdoc='+JSON.stringify(read('drive.html').toString()))
+  imports['bar/'+path]='data:text/javascript;base64,'+Buffer.from(portable).toString('base64')
 }
 const page=read('index.html').toString()
   .replace(/<link [^>]*https:[^>]*>/g,'')

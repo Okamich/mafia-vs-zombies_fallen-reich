@@ -1,6 +1,6 @@
 import { prerenderMap, shakeEnabled, setShakeEnabled } from './engine/renderer';
 import {
-  startAttract,
+  startAttract, beginCampaign, retryScene, suspendCombat, campaign,
   startGame,
   pauseGame,
   resumeGame,
@@ -47,10 +47,35 @@ function init(): void {
     startBtn.onclick = () => {
       initAudio();
       S.click();
-      startGame();
+      beginCampaign();
     };
   }
 
+  const direct=$('directBar')
+  if(direct)direct.onclick=()=>{initAudio();startGame(1)}
+  const go=$('driveBtn')
+  if(go)go.onclick=()=>{
+    const entry=campaign.current
+    if(state!=='victory'||entry?.id!=='bar'||!campaign.complete(entry))return
+    const driving=campaign.current
+    const road=document.createElement('iframe')
+    road.title='Чикаго — Индианаполис'
+    road.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999;border:0;background:#100e14'
+    road.onload=()=>road.focus()
+    const receive=(e:MessageEvent)=>{
+      if(e.source!==road.contentWindow)return
+      if(e.data==='indy-finish'&&campaign.current===driving)campaign.complete(driving)
+      if(e.data!=='indy-menu')return
+      window.removeEventListener('message',receive)
+      road.remove()
+      startAttract()
+      suspendCombat(false)
+    }
+    window.addEventListener('message',receive)
+    suspendCombat(true)
+    road.src='drive.html'
+    document.body.appendChild(road)
+  }
   const loadGameBtn = $('loadGameBtn');
   if (loadGameBtn) {
     loadGameBtn.onclick = () => {
@@ -133,13 +158,13 @@ function init(): void {
   if (resumeBtn) resumeBtn.onclick = () => resumeGame();
 
   const restartBtn1 = $('restartBtn1');
-  if (restartBtn1) restartBtn1.onclick = () => startGame();
+  if (restartBtn1) restartBtn1.onclick = retryScene;
 
   const menuBtn1 = $('menuBtn1');
   if (menuBtn1) menuBtn1.onclick = () => { S.click(); startAttract(); };
 
   const againBtn = $('againBtn');
-  if (againBtn) againBtn.onclick = () => startGame();
+  if (againBtn) againBtn.onclick = retryScene;
 
   const menuBtn2 = $('menuBtn2');
   if (menuBtn2) menuBtn2.onclick = () => { S.click(); startAttract(); };
@@ -228,7 +253,7 @@ function init(): void {
     doDodge,
     pauseGame,
     resumeGame,
-    startGame,
+    startGame: retryScene,
     getState: () => state,
   });
 
