@@ -136,6 +136,13 @@ function init()       {
       }
       if(e.data==='pittsburgh-finish'&&road.dataset.route==='drive-pittsburgh'&&campaign.current?.id==='drive-pittsburgh'){
         campaign.complete(campaign.current)
+        road.dataset.route='rescue'
+        road.title='Питтсбург · Путь к апартаментам'
+        road.src='rescue.html'
+        return
+      }
+      if(e.data==='rescue-cleared'&&road.dataset.route==='rescue'&&campaign.current?.id==='rescue'){
+        campaign.complete(campaign.current)
         return
       }
       if(e.data!=='indy-menu')return

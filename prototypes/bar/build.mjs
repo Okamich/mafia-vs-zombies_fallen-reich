@@ -25,6 +25,7 @@ function emit(path) {
 emit('drive.html')
 emit('indy.html')
 emit('station.html')
+emit('rescue.html')
 emit('index.html')
 emit('src/main.js')
 console.log('Built',seen.size,'files')
@@ -42,6 +43,7 @@ for(const path of seen) if(path.endsWith('.js')){
     before+'bar/'+join(dirname(path),name)+after
   ).replace(/['"](\.\/src\/assets\/images\/[\w-]+\.jpg)['"]/g,(_,key)=>'globalThis.barArt['+JSON.stringify(key)+']')
   const portable=code.replace("road.src='drive.html'",()=> 'road.srcdoc='+JSON.stringify(read('drive.html').toString()))
+    .replace("road.src='rescue.html'",()=> 'road.srcdoc='+JSON.stringify(read('rescue.html').toString()))
     .replace("road.src='station.html'",()=> 'road.srcdoc='+JSON.stringify(read('station.html').toString()))
     .replace("road.src='indy.html'",()=> 'road.srcdoc='+JSON.stringify(read('indy.html').toString()))
   imports['bar/'+path]='data:text/javascript;base64,'+Buffer.from(portable).toString('base64')

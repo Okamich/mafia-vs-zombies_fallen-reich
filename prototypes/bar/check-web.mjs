@@ -360,9 +360,55 @@ else{
 advanceRoad()
 assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')
 if(mode){nodes.bAgain.click();nodes.overTitle.textContent='';night.runRace();assert.equal(nodes.overTitle.textContent,'ПИТТСБУРГ')}
-assert.equal(nodes.bIndy.hidden,true)
+assert.equal(nodes.bIndy.hidden,false)
+assert.equal(loop.campaign.current.id,'drive-pittsburgh')
+nodes.bIndy.click()
 assert.equal(loop.campaign.current.id,'rescue')
-nodes.bMenu2.click()
+assert.equal(mounted.dataset.route,'rescue')
+const streetEls={},streetEvents={}
+const streetWindow={...roadWindow,frameElement:mounted,
+ addEventListener:(k,fn)=>streetEvents[k]=fn,
+ document:{...roadWindow.document,getElementById:id=>streetEls[id]??={value:'Tommy',classList:stub,style:{},getContext:()=>stub,addEventListener:stub}}}
+streetWindow.window=streetWindow
+runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]+`
+window.testStreet={
+ step(n){for(let i=0;i<n&&STATE==='play';i++)step(1/60);render(performance.now())},
+ info:()=>({state:STATE,x:player.x,hp:player.hp,ammo:player.ammo,door:DOOR_X}),
+ fire(){mouse.down=true;mouse.just=true},
+ hit(){hurtPlayer(150)}
+}`,streetWindow)
+const street=streetWindow.testStreet
+const pressStreet=code=>streetEvents.keydown({code,preventDefault:stub})
+streetEls.btnStart.onclick()
+pressStreet('Escape')
+assert.equal(street.info().state,'pause')
+streetEls.btnResume.onclick()
+street.hit();street.step(90)
+if(mode){
+ assert.equal(street.info().hp,100)
+ for(const i of [1,2,3]){
+  pressStreet('Digit'+i);street.fire();street.step(120)
+  assert.equal(street.info().ammo[i-1],Infinity)
+ }
+ pressStreet('F8');street.step(130)
+ assert.equal(street.info().state,'end')
+ streetEls.btnAgain.onclick()
+}else{
+ assert.equal(street.info().state,'end')
+ assert.equal(loop.campaign.current.id,'rescue')
+ streetEls.btnAgain.onclick()
+ pressStreet('F8');street.step(5)
+ assert.ok(street.info().x<300)
+}
+pressStreet('KeyD');pressStreet('Digit2');street.fire()
+for(let n=0;n<40&&street.info().state==='play';n++){
+ pressStreet('Space');street.step(60)
+}
+assert.ok(street.info().x>=street.info().door-14,JSON.stringify(street.info()))
+assert.equal(street.info().state,'end')
+assert.equal(loop.campaign.current.id,'apartments')
+streetEls.btnMenu2.onclick()
+
 assert.equal(game.state,'menu')
 assert.equal(frames.length,1)
 if(mode){
