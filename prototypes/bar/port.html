@@ -980,7 +980,8 @@ function syncHUD(force){
   const wp=player.weapons[player.w];
   setTxt('score',String(score).padStart(6,'0'));
   setTxt('kills','УБИТО: '+kills);
-  const m=Math.floor(timeLeft/60),s=Math.floor(timeLeft%60);
+  const seconds=Math.ceil(timeLeft);
+  const m=Math.floor(seconds/60),s=seconds%60;
   setTxt('timer',m+':'+String(s).padStart(2,'0'));
   $('timer').classList.toggle('danger',timeLeft<20&&timeLeft>0);
   $('boaticon').style.left=(clamp(timeGame/GAME_LEN,0,1)*92)+'%';

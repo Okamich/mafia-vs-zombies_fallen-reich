@@ -226,11 +226,23 @@ const sfx={
 
 /* ============================== INPUT ============================== */
 const keys={}; const mouse={x:320,y:180,down:false};
+function clearControls(){
+  for(const key in keys)keys[key]=false
+  mouse.down=false
+}
+function pauseOnFocusLoss(){
+  clearControls()
+  if(S&&S.mode==='play'&&!S.paused&&!S.cut&&!S.player.dead)togglePause()
+}
+window.addEventListener('blur',pauseOnFocusLoss)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseOnFocusLoss()
+})
 window.addEventListener('keydown',e=>{
   if(dev&&e.code==='F8'){e.preventDefault();if(!e.repeat)skip();return}
 
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','Tab'].includes(e.code)) e.preventDefault();
-  if(e.repeat){keys[e.code]=true; return;}
+  if(e.repeat)return;
   keys[e.code]=true;
   if(S){
     if(e.code==='KeyM'){muted=!muted; return;}
@@ -709,13 +721,12 @@ function updateCut(dt){ const c=S.cut; c.t+=dt; c.lt+=dt;
 
 /* ============================== FLOW ============================== */
 function startGame(){
-  $('skip').hidden=!dev;mouse.down=false;document.activeElement?.blur();
-  for(const key in keys)keys[key]=false;
+  $('skip').hidden=!dev;clearControls();document.activeElement?.blur();
   ac(); init(); S.mode='play';
   $('menu').classList.add('hidden'); $('menuBg').style.display='none';
   $('overOv').classList.add('hidden'); $('winOv').classList.add('hidden'); $('pauseOv').classList.add('hidden');
   sfx.ui(); }
-function togglePause(){ if(S.mode!=='play'||S.cut)return; S.paused=!S.paused;mouse.down=false;$('skip').hidden=!dev||S.paused;
+function togglePause(){ if(S.mode!=='play'||S.cut)return; S.paused=!S.paused;clearControls();$('skip').hidden=!dev||S.paused;
   $('pauseOv').classList.toggle('hidden',!S.paused); sfx.ui(); }
 function gameOver(){ if(S.mode!=='play')return; S.mode='over'; mouse.down=false;
   $('overStats').innerHTML='Очки: <b>'+S.score+'</b> • Убийств: <b>'+S.kills+'</b> • Время: <b>'+fmtT(S.t)+'</b>';

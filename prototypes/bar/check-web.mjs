@@ -170,14 +170,24 @@ document.body={appendChild:f=>mounted=f}
 document.createElement=()=>({style:{},dataset:{},contentWindow:{},remove(){mounted=null}})
 globalThis.addEventListener=(name,fn)=>{if(name==='message')receive=fn}
 globalThis.removeEventListener=()=>{}
+const audio=await import('bar/src/engine/audio.js')
+if(!mode)audio.setMuted(true)
 elements.get('driveBtn').onclick()
+assert.equal(JSON.parse(mounted.dataset.loadout).muted,!mode)
+function checkRoadAudio(w){
+ assert.equal(w.isMuted(),!mode)
+ assert.equal(nodes.bSound.textContent,mode?'♪':'✕')
+ nodes.bSound.click({stopPropagation:stub})
+ assert.equal(w.isMuted(),mode)
+ nodes.bSound.click({stopPropagation:stub})
+}
 assert.equal(loop.campaign.current.id,'drive-indy')
 assert.ok(mounted.srcdoc.includes('INDIANAPOLIS'))
 frames.shift()(performance.now())
 assert.equal(frames.length,0)
 const {runInNewContext}=await import('node:vm')
 const roadFrames=[],roadEvents={},nodes={}
-const roadWindow={name:mounted.name,setTimeout:stub,parent:{postMessage:data=>receive({source:mounted.contentWindow,data})},
+const roadWindow={frameElement:mounted,name:mounted.name,setTimeout:stub,parent:{postMessage:data=>receive({source:mounted.contentWindow,data})},
   addEventListener:(name,fn)=>roadEvents[name]=fn,
   performance,innerWidth:1024,innerHeight:768,
   requestAnimationFrame:fn=>roadFrames.push(fn),
@@ -186,9 +196,10 @@ const roadWindow={name:mounted.name,setTimeout:stub,parent:{postMessage:data=>re
 roadWindow.window=roadWindow
 const driveCode=mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]
 runInNewContext(driveCode.replace('reset();renderBoards();fit();',`
-  window.forceWin=winGame;window.collide=()=>{const z={x:10,y:10};zombies.push(z);zombieHit(z);crash();return [hp,state]}
+  window.isMuted=()=>muted;window.forceWin=winGame;window.collide=()=>{const z={x:10,y:10};zombies.push(z);zombieHit(z);crash();return [hp,state]}
   reset();renderBoards();fit();`),roadWindow,{timeout:3000})
 for(let i=0;i<90;i++)roadFrames.shift()(performance.now()+i*16)
+checkRoadAudio(roadWindow)
 assert.ok(!nodes.dbg?.textContent,nodes.dbg?.textContent)
 if(mode){
   assert.deepEqual([...roadWindow.collide()],[3,'playing'])
@@ -276,7 +287,8 @@ roadFrames.length=0
 const ohioWindow={...roadWindow,frameElement:mounted}
 ohioWindow.window=ohioWindow
 runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1].replace('reset();renderBoards();fit();',
- 'window.finish=winGame;window.fail=()=>die("car");reset();renderBoards();fit();'),ohioWindow)
+ 'window.isMuted=()=>muted;window.finish=winGame;window.fail=()=>die("car");reset();renderBoards();fit();'),ohioWindow)
+checkRoadAudio(ohioWindow)
 assert.match(nodes.routeLabel.textContent,/COLUMBUS/)
 let t=performance.now()
 function advanceRoad(){for(let i=0;i<180;i++)roadFrames.shift()(t+=16)}
@@ -345,7 +357,8 @@ roadFrames.length=0
 const night={...roadWindow,frameElement:mounted,location:{protocol:'about:'}}
 night.window=night
 runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1].replace('reset();renderBoards();fit();',
- 'window.finish=winGame;window.fail=()=>die("car");window.runRace=()=>{for(let i=0;i<9000&&state!=="over";i++)update(1/60)};window.key=boardKey;reset();renderBoards();fit();'),night)
+ 'window.isMuted=()=>muted;window.finish=winGame;window.fail=()=>die("car");window.runRace=()=>{for(let i=0;i<9000&&state!=="over";i++)update(1/60)};window.key=boardKey;reset();renderBoards();fit();'),night)
+checkRoadAudio(night)
 assert.equal(night.key,'td_board_pittsburgh')
 assert.match(nodes.routeLabel.textContent,/PITTSBURGH/)
 advanceRoad()
@@ -419,7 +432,7 @@ function scene9(extra){
  const el={},events={}
  const w={...roadWindow,navigator:{},matchMedia:()=>({matches:false}),CanvasRenderingContext2D:class{},frameElement:mounted,localStorage,Image:class{},
  addEventListener:(k,fn)=>events[k]=fn,
- document:{...roadWindow.document,body:{classList:stub},getElementById:id=>el[id]??={children:Array.from({length:5},()=>({style:{},dataset:{}})),firstElementChild:{style:{}},value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
+ document:{...roadWindow.document,addEventListener:(k,fn)=>events[k]=fn,body:{classList:stub},getElementById:id=>el[id]??={children:Array.from({length:5},()=>({style:{},dataset:{}})),firstElementChild:{style:{}},value:'Tommy',blur:stub,style:{},classList:stub,getContext:()=>stub,addEventListener:stub}}}
  w.window=w
  runInNewContext(mounted.srcdoc.match(/<script>([\s\S]+?)<\/script>/)[1]+extra,w)
  return {el,events,test:w.test}
@@ -621,6 +634,8 @@ assert.equal(mounted.dataset.route,'boss')
 const don=scene9(`
 window.test={
  step(n){while(n--)update(STEP);render();return S.mode},
+ hide(){document.hidden=true;mouse.down=true},
+ status(){return [S.paused,!!keys.KeyD,mouse.down,S.t].join('/')},
  die(){hurtPlayer(150);return S.player.hp},
  wave(){
   hitBoss(400,'body',500,120);update(STEP)
@@ -634,6 +649,18 @@ window.test={
 }`)
 don.el.btnStart.onclick()
 assert.equal(don.test.step(3),'play')
+don.events.keydown({code:'KeyD'})
+don.test.hide()
+don.events.blur()
+don.events.visibilitychange()
+const frozen=don.test.status()
+assert.match(frozen,/^true\/false\/false\//)
+don.test.step(30)
+assert.equal(don.test.status(),frozen)
+don.el.btnResume.onclick()
+don.events.visibilitychange()
+assert.match(don.test.status(),/^true\//)
+don.el.btnResume.onclick()
 don.events.keydown({code:'Escape'})
 don.el.btnResume.onclick()
 if(mode){
@@ -651,6 +678,8 @@ if(mode){
  assert.equal(don.el.winTitle.textContent,'ДОН ПОВЕРЖЕН')
 }
 assert.equal(loop.campaign.current.id,'port')
+don.events.blur()
+assert.equal(don.test.step(1),'win')
 don.el.btnNext.onclick()
 don.test.collapse()
 assert.equal(don.test.step(1150),'win')
@@ -686,7 +715,10 @@ if(mode){
  assert.equal(loop.campaign.current.id,'port')
  dock.el.btnRestart2.onclick()
  dock.test.last()
- assert.equal(dock.test.step(30),'playing')
+ dock.test.step(1)
+ assert.equal(dock.el.timer.textContent,'0:01')
+ assert.equal(dock.test.step(29),'playing')
+ assert.equal(dock.el.timer.textContent,'0:00')
  assert.equal(dock.test.step(300),'over')
 }
 assert.equal(dock.el.stTime.textContent,'3:00')

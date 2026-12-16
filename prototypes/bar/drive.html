@@ -161,7 +161,10 @@ function speedTarget(t){
 }
 
 /* ================= AUDIO ================= */
-let AC=null,muted=false,engine=null,noiseBuf=null;
+const settings=JSON.parse(window.frameElement?.dataset.loadout||'{}')
+let AC=null,muted=settings.muted===true,engine=null,noiseBuf=null;
+function showSoundState(){ui.bSound.textContent=muted?'✕':'♪'}
+showSoundState();
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
  if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function beep(f,d,type,v,slide){if(muted||!ac())return;type=type||'square';v=v||0.14;
@@ -1097,7 +1100,7 @@ cv.addEventListener('pointermove',e=>{
 const ptrEnd=e=>{if(e.pointerId===ptr.id)ptr.active=false;};
 cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
 document.addEventListener('pointerdown',()=>ac(),{passive:true});
-function toggleMute(){muted=!muted;ui.bSound.textContent=muted?'✕':'♪';
+function toggleMute(){muted=!muted;showSoundState();
  if(muted)engineStop();else if(state==='playing')engineStart();}
 ui.bSound.addEventListener('click',e=>{e.stopPropagation();toggleMute();if(document.activeElement)document.activeElement.blur();});
 ui.bPause.addEventListener('click',e=>{e.stopPropagation();
